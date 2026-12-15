@@ -472,7 +472,9 @@ function tagPlata(p){
   const s=saldo(p); if(!s) return tg("gris","pago","Pagado");
   return tg(p.entregado?"cobrar":"nar","pago","Debe "+plata(s));
 }
-function tagsDe(p){ return tagPlata(p)+(p.entregado?tg("gris","caja","Entregado"):tg("ciru","caja","Por entregar"))+(p.revisar?tg("conf","reloj","Por confirmar"):""); }
+/* un pedido con fecha vencida ya no está "por entregar" ni "por confirmar": solo espera que le marquen la entrega */
+const yaPaso=p=>!!p.fecha&&p.fecha<hoyISO(), espera=p=>!p.entregado&&!yaPaso(p), dudoso=p=>!!p.revisar&&!yaPaso(p);
+function tagsDe(p){ return tagPlata(p)+(p.entregado?tg("gris","caja","Entregado"):yaPaso(p)?tg("gris","reloj","Ya pasó la fecha"):tg("ciru","caja","Por entregar"))+(dudoso(p)?tg("conf","reloj","Por confirmar"):""); }
 
 /* fila de un pedido: se toca para abrirlo y, si hay celular, lleva al frente el botón de WhatsApp */
 const quienDe=p=>String(p.nombre||"").split(/[(–\/]/)[0].trim();
@@ -542,10 +544,10 @@ function pintaCal(base){
 }
 function renderPedidos(){
   const todos=[...pedidos.values()];
-  const n={pend:todos.filter(p=>!p.entregado).length,deben:todos.filter(p=>saldo(p)>0).length,rev:todos.filter(p=>p.revisar).length};
+  const n={pend:todos.filter(espera).length,deben:todos.filter(p=>saldo(p)>0).length,rev:todos.filter(dudoso).length};
   const ch=(on,act,v,t)=>'<button type="button" class="chip'+(on?" on":"")+'" data-act="'+act+'" data-v="'+v+'" aria-pressed="'+!!on+'">'+esc(t)+'</button>';
   $("#chips").innerHTML=ch(filtro==="todos"&&!fDeben&&!fRev,"ftodos","","Todos")+ch(filtro==="pend","filtro","pend","Por entregar ("+n.pend+")")+ch(filtro==="entr","filtro","entr","Entregados")+ch(fDeben,"fdeben","","Deben plata ("+n.deben+")")+ch(fRev,"frev","","Por confirmar ("+n.rev+")");
-  const pasa=p=>(filtro==="pend"?!p.entregado:filtro==="entr"?!!p.entregado:true)&&(!fDeben||saldo(p)>0)&&(!fRev||p.revisar);
+  const pasa=p=>(filtro==="pend"?espera(p):filtro==="entr"?!!p.entregado:true)&&(!fDeben||saldo(p)>0)&&(!fRev||dudoso(p));
   let arr=todos.filter(pasa);
   $("#chipsp").innerHTML=[["pollo","Pollo"],["rollo","Rollo"],["lomo","Lomo"]].map(c=>'<button type="button" class="chip'+(fProd===c[0]?" on":"")+'" data-act="prod" data-v="'+c[0]+'" aria-pressed="'+(fProd===c[0])+'">'+(c[0]?IC(c[0]):"")+c[1]+'</button>').join("");
   if(fProd) arr=arr.filter(p=>{ const q=cq(p); return q[fProd]||q["m"+fProd]; });
@@ -608,8 +610,8 @@ const quien=name=>document.querySelector('input[name="'+name+'"]:checked')?.valu
 function sheetDetalle(p){
   const pg=pagado(p), s=saldo(p), tel=String(p.tel||"").replace(/\D/g,"");
   let h='<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p.nombre)+'</h2><div class="tags g">'+tagsDe(p)+'</div>';
-  if(p.revisar) h+='<div class="aviso"><b>Dato por confirmar</b><span>'+esc(p.notas||"Revisar este pedido.")+'</span><button type="button" class="btn chico" data-act="revisado">Ya lo confirmé</button></div>';
-  h+='<div class="caja"><p class="grande prs">'+cosasH(p)+'</p>'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<p><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+((p.ciudad||p.dir)?'<p><b>Destino:</b> '+esc(donde(p))+'</p>':"")+(p.tel?'<p><b>Teléfono:</b> '+esc(p.tel)+'</p>':"")+(!p.revisar&&p.notas?'<p><b>Nota:</b> '+esc(p.notas)+'</p>':"")+'</div>';
+  if(dudoso(p)) h+='<div class="aviso"><b>Dato por confirmar</b><span>'+esc(p.notas||"Revisar este pedido.")+'</span><button type="button" class="btn chico" data-act="revisado">Ya lo confirmé</button></div>';
+  h+='<div class="caja"><p class="grande prs">'+cosasH(p)+'</p>'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<p><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+((p.ciudad||p.dir)?'<p><b>Destino:</b> '+esc(donde(p))+'</p>':"")+(p.tel?'<p><b>Teléfono:</b> '+esc(p.tel)+'</p>':"")+(!dudoso(p)&&p.notas?'<p><b>Nota:</b> '+esc(p.notas)+'</p>':"")+'</div>';
   h+='<button type="button" class="btn '+(p.entregado?"okl":"ok")+'" data-act="entregar">'+(p.entregado?BI.check+"Deshacer entrega":IC("caja")+"Marcar entregado")+'</button>';
   h+='<div class="caja"><div class="par"><span>Valor del pedido</span><b>'+(p.total?plata(p.total):"Sin precio")+'</b></div><div class="par"><span>Ha pagado</span><b>'+plata(pg)+'</b></div>'+(p.total?'<div class="par grande"><span>'+(s?"Falta pagar":"Está al día")+'</span><b>'+(s?plata(s):"Pagado")+'</b></div>':"");
   (p.abonos||[]).forEach((a,i)=>{ h+='<div class="abono"><span>'+plata(a.v)+(a.q?" · recibió "+esc(a.q):" · ¿quién recibió?")+'</span><span style="display:flex;gap:6px;flex-wrap:wrap">'+(a.q?"":SOCIAS.map(q=>'<button type="button" class="btn chico" data-act="abq" data-i="'+i+'" data-v="'+q+'">'+q+'</button>').join(""))+'<button type="button" class="btn chico rojo" data-act="abx" data-i="'+i+'">'+(sheet.quitar===i?"¿Seguro? Sí":"Quitar")+'</button></span></div>'; });
@@ -653,7 +655,7 @@ function renderHoy(){
   const tot=ps=>{ const t=cero(); ps.forEach(p=>suma(t,p)); return cosas(t); };
   let h='<div class="grupo"><span>'+esc(diaTxt(hoy))+'</span>'+(H.length?'<small>'+H.length+(H.length===1?" entrega":" entregas")+' · '+esc(tot(H))+'</small>':"")+'</div>';
   h+=H.length?'<div class="lista">'+H.map(p=>filaP(p,donde(p))).join("")+'</div>':'<div class="vacio">Hoy no hay entregas pendientes.</div>';
-  if(A.length) h+='<div class="grupo"><span>Atrasados</span><small>Ya pasó la fecha y siguen sin entregar</small></div>'+'<div class="lista">'+A.map(p=>filaP(p,donde(p))).join("")+'</div>';
+  if(A.length) h+='<div class="grupo"><span>Ya pasaron</span><small>Si se entregaron, ábralos y márquelos</small></div>'+'<div class="lista">'+A.map(p=>filaP(p,donde(p))).join("")+'</div>';
   if(M.length) h+='<div class="grupo"><span>'+esc(diaTxt(man))+'</span><small>'+esc(tot(M))+'</small></div><div class="lista">'+M.map(p=>filaP(p,donde(p))).join("")+'</div>';
   else{ const prox=pen.map(p=>p.fecha).filter(f=>f>man).sort()[0]; if(prox) h+='<div class="caja"><p>La próxima entrega es el <b>'+esc(diaTxt(prox).toLowerCase())+'</b>.</p></div>'; }
   h+='<button type="button" class="btn" data-act="vista" data-v="pedidos">Ver todos los pedidos</button>';
@@ -666,7 +668,7 @@ function renderHoy(){
 function renderTablero(){
   const el=$("#tablero");
   if(!cargado){ el.innerHTML=""; return; }
-  const pen=[...pedidos.values()].filter(p=>!p.entregado), hoy=hoyISO(), tot=cero(), th=cero(), dias=new Map(), zonas=new Map();
+  const pen=[...pedidos.values()].filter(espera), hoy=hoyISO(), tot=cero(), th=cero(), dias=new Map(), zonas=new Map();
   let nh=0;
   for(const p of pen){
     suma(tot,p); const q=cq(p), n=Object.values(q).reduce((a,b)=>a+b,0);
@@ -703,8 +705,8 @@ function renderTablero(){
 /* ---------- Tablero de una zona ---------- */
 function sheetZona(z){
   const de=[...pedidos.values()].filter(p=>(p.ciudad||"-")===z), nom=z==="-"?"Sin destino":z;
-  const pen=de.filter(p=>!p.entregado).sort((a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.nombre||"").localeCompare(b.nombre||""));
-  const ent=de.length-pen.length, tot=cero(), dias=new Map(); let cobrar=0;
+  const pen=de.filter(espera).sort((a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.nombre||"").localeCompare(b.nombre||""));
+  const ent=de.filter(p=>p.entregado).length, tot=cero(), dias=new Map(); let cobrar=0;
   for(const p of de) cobrar+=saldo(p);
   for(const p of pen){ suma(tot,p); const k=p.fecha||""; if(!dias.has(k)) dias.set(k,[]); dias.get(k).push(p); }
   const np=n=>n+(n===1?" pedido":" pedidos");
