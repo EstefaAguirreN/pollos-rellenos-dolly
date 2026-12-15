@@ -74,7 +74,6 @@ input[type=search],input[type=text],input[type=tel],input[type=date],textarea,se
 .pr-lomo{background:var(--lo-bg);color:var(--lo)}.pr-mlomo{color:var(--lo);box-shadow:inset 0 0 0 2px var(--lo-bg)}
 .fi-pollo b,.fi-mpollo b{color:var(--po)}.fi-rollo b,.fi-mrollo b{color:var(--ro)}.fi-lomo b,.fi-mlomo b{color:var(--lo)}
 .btn.wab{border-color:var(--wa);color:var(--wa)}
-.mic{margin-top:8px}
 #toast button{margin-left:12px;border:2px solid var(--bg);background:transparent;color:var(--bg);border-radius:999px;padding:4px 14px;font-weight:700}
 nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -138,6 +137,8 @@ h2{font-size:26px;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .btn.lleno{background:var(--brand);color:var(--brand-ink)}
 .btn.rojo{border-color:var(--bad);color:var(--bad)}
 .btn.chico{width:auto;padding:8px 14px;font-size:17px;border-radius:10px}
+.pega{display:flex;flex-direction:column;gap:10px}.pega .pista{margin:0}.pega textarea{resize:vertical}#f-leido{display:flex;flex-direction:column;gap:6px}#f-leido[hidden]{display:none}#f-leido .par b{text-align:right;min-width:0;overflow-wrap:anywhere}#f-leido p{margin:0}.nofue{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px}
+.aviso small{font-size:16px}
 .aviso{background:var(--warn-bg);color:var(--warn);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg label{margin:0!important;color:var(--ink)!important}
@@ -451,7 +452,7 @@ const pagado=p=>(p.abonos||[]).reduce((s,a)=>s+(a.v||0),0);
 const saldo=p=>p.total>0?Math.max(0,p.total-pagado(p)):0;
 function sugerido(q){ if(q.lomo||q.mlomo) return 0; return (q.pollo+q.rollo)*PRECIO+(q.mpollo+q.mrollo)*MEDIO; }
 function leePlata(s){ let n=parseInt(String(s).replace(/\D/g,""),10)||0; if(n>0&&n<1000) n*=1000; return n; }
-let deshacer=null, zoomN=0, dic=null, dicEl=null, dicBase="", dicBtn=null;
+let deshacer=null, zoomN=0;
 try{ zoomN=+localStorage.getItem("letra")||0 }catch(e){}
 const CATS=["Pollo","Carne","Verduras","Empaques","Domicilio","Gas","Otros"];
 function toast(t,undo){
@@ -460,9 +461,6 @@ function toast(t,undo){
   e.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>{ e.hidden=true; deshacer=null; },undo?8000:2600);
 }
 function letra(){ const z=[1,1.15,1.3][zoomN]||1; $("main").style.zoom=z; $("#sheet-in").style.zoom=z; $("#letra").textContent=zoomN===2?"A−":"A+"; }
-function finDic(){ if(dicBtn&&dicBtn.isConnected) dicBtn.innerHTML=micI()+"Dictar"; dicEl=null; dicBtn=null; }
-const MIC=id=>dic?'<button type="button" class="btn chico mic" data-act="mic" data-v="'+id+'">'+micI()+'Dictar</button>':"";
-const micI=()=>bi('<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M6 11a6 6 0 0 0 12 0 M12 17v4"/>');
 const IC=k=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-'+k+'"/></svg>';
 function cosasH(p){ const q=cq(p); return TIPOS.filter(t=>q[t[0]]).map(t=>'<span class="pr pr-'+t[0]+'">'+IC(t[0])+q[t[0]]+" "+(q[t[0]]>1?t[2]:t[1])+'</span>').join("")||'<span class="tag gris">Falta anotar el pedido</span>'; }
 async function guardar(fn,ok,undo){ try{ await fn(); if(ok) toast(ok,undo); return true; }catch(e){ toast("No se pudo guardar. Intente otra vez."); return false; } }
@@ -497,13 +495,14 @@ function waBloque(p){
     wa("Solo abrir el chat","Hola "+quien)+'</div>';
 }
 function sheetMsj(p){ return '<h2>¿Qué mensaje quiere enviarle a '+esc(quienDe(p)||p.nombre)+'?</h2>'+waBloque(p)+'<button type="button" class="btn gris" data-act="cerrar">Cancelar</button>'; }
+const avisoC=p=>'<div class="aviso"><b>Falta confirmar este pedido</b><span>'+esc(p.notas||"Revise los datos con el cliente.")+'</span><button type="button" class="btn lleno" data-act="revisado" data-id="'+esc(p.id)+'">'+BI.check+'Confirmar pedido</button><small>Si hay que corregir algo, toque «Editar» primero.</small></div>';
 function filaP(p,don){
   const q=cq(p), t=(TIPOS.find(t=>q[t[0]])||["pollo"])[0], id=esc(p.id), ab=abierto===p.id, pg=pagado(p), s=saldo(p);
   let h='<div class="ped'+(ab?" abierta":"")+(p.entregado?" entregada":"")+'"><button type="button" class="pedb" data-act="desp" data-id="'+id+'" aria-expanded="'+ab+'"><span class="ava ava-'+t.replace(/^m/,"")+'">'+IC(t)+'</span><span class="izq"><span class="nom">'+esc(p.nombre)+'</span>'+(don?'<span class="don">'+IC("zona")+'<span>'+esc(don)+'</span></span>':"")+'<span class="que">'+esc(cosas(p))+(p.hora?" · "+esc(p.hora):"")+'</span></span><span class="chev">'+IC("abajo")+'</span><span class="tags">'+tagsDe(p)+'</span></button>';
   if(ab){
     h+='<div class="pedx">'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<div class="par"><span>Valor del pedido</span><b>'+(p.total?plata(p.total):"Sin precio")+'</b></div><div class="par"><span>Ha pagado</span><b>'+plata(pg)+'</b></div>'+(p.total?'<div class="par falta'+(s?"":" al")+'"><span>'+(s?"Falta pagar":"Está al día")+'</span><b>'+(s?plata(s):"Pagado")+'</b></div>':"")+
       '<p class="cuando"><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+
-      '<div class="dos"><button type="button" class="btn '+(p.entregado?"okl":"ok")+'" data-act="entregarr" data-id="'+id+'">'+(p.entregado?BI.check+"Deshacer entrega":IC("caja")+"Marcar entregado")+'</button><button type="button" class="btn pago" data-act="cobrar" data-id="'+id+'">'+IC("pago")+'Anotar pago</button><button type="button" class="btn wal" data-act="msj" data-id="'+id+'">'+BI.wa+'Enviar WhatsApp</button><button type="button" class="btn gris" data-act="editarr" data-id="'+id+'">'+IC("editar")+'Editar</button></div>'+
+      (dudoso(p)?avisoC(p):"")+'<div class="dos"><button type="button" class="btn '+(p.entregado?"okl":"ok")+'" data-act="entregarr" data-id="'+id+'">'+(p.entregado?BI.check+"Deshacer entrega":IC("caja")+"Marcar entregado")+'</button><button type="button" class="btn pago" data-act="cobrar" data-id="'+id+'">'+IC("pago")+'Anotar pago</button><button type="button" class="btn wal" data-act="msj" data-id="'+id+'">'+BI.wa+'Enviar WhatsApp</button><button type="button" class="btn gris" data-act="editarr" data-id="'+id+'">'+IC("editar")+'Editar</button></div>'+
       '<button type="button" class="vertodo" data-act="abrir" data-id="'+id+'">Ver todo el pedido</button></div>';
   }
   return h+'</div>';
@@ -610,7 +609,7 @@ const quien=name=>document.querySelector('input[name="'+name+'"]:checked')?.valu
 function sheetDetalle(p){
   const pg=pagado(p), s=saldo(p), tel=String(p.tel||"").replace(/\D/g,"");
   let h='<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p.nombre)+'</h2><div class="tags g">'+tagsDe(p)+'</div>';
-  if(dudoso(p)) h+='<div class="aviso"><b>Dato por confirmar</b><span>'+esc(p.notas||"Revisar este pedido.")+'</span><button type="button" class="btn chico" data-act="revisado">Ya lo confirmé</button></div>';
+  if(dudoso(p)) h+=avisoC(p);
   h+='<div class="caja"><p class="grande prs">'+cosasH(p)+'</p>'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<p><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+((p.ciudad||p.dir)?'<p><b>Destino:</b> '+esc(donde(p))+'</p>':"")+(p.tel?'<p><b>Teléfono:</b> '+esc(p.tel)+'</p>':"")+(!dudoso(p)&&p.notas?'<p><b>Nota:</b> '+esc(p.notas)+'</p>':"")+'</div>';
   h+='<button type="button" class="btn '+(p.entregado?"okl":"ok")+'" data-act="entregar">'+(p.entregado?BI.check+"Deshacer entrega":IC("caja")+"Marcar entregado")+'</button>';
   h+='<div class="caja"><div class="par"><span>Valor del pedido</span><b>'+(p.total?plata(p.total):"Sin precio")+'</b></div><div class="par"><span>Ha pagado</span><b>'+plata(pg)+'</b></div>'+(p.total?'<div class="par grande"><span>'+(s?"Falta pagar":"Está al día")+'</span><b>'+(s?plata(s):"Pagado")+'</b></div>':"");
@@ -623,13 +622,124 @@ function sheetPago(p){
   return '<button type="button" class="cerrar" data-act="volver">Volver</button><h2>Pago de '+esc(p.nombre)+'</h2>'+(s?'<button type="button" class="btn" data-act="pagotodo">Pagó todo lo que debía: '+plata(s)+'</button>':"")+'<div class="campo"><label for="p-valor">¿Cuánto pagó?</label><input type="text" inputmode="numeric" id="p-valor" placeholder="Ej: 50"><p class="pista" id="p-pista">Puede escribir 50 para $50.000</p></div><div class="campo"><span class="lab">¿Quién recibió la plata? (si se sabe)</span>'+segQuien("pq",soy)+'</div><button type="button" class="btn lleno" data-act="pagoguardar">Guardar pago</button>';
 }
 function paso(k,t){ return '<div class="paso"><b class="pb fi-'+k+'">'+IC(k)+t+'</b><button type="button" data-act="menos" data-v="'+k+'" aria-label="Quitar '+t+'">−</button><output id="q-'+k+'">'+form.q[k]+'</output><button type="button" data-act="mas" data-v="'+k+'" aria-label="Agregar '+t+'">+</button></div>'; }
+const PEGAR='<div class="caja pega"><label for="f-msj"><b>¿Le escribieron el pedido por WhatsApp?</b></label><p class="pista">Copie el mensaje, péguelo aquí y los datos se llenan solos.</p><textarea id="f-msj" rows="4" placeholder="Pegue aquí el mensaje"></textarea><button type="button" class="btn lleno" data-act="leermsj">Llenar el pedido</button><div id="f-leido" role="status" hidden></div></div>';
+/* ---------- Leer un pedido pegado de WhatsApp (todo se hace en el celular, no se envía a ningún lado) ---------- */
+const NUMS={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,doce:12};
+const DIAS=["domingo","lunes","martes","miercoles","jueves","viernes","sabado"], MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const N_="(\\d{1,2}|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce)", PR_="(pollo|rollo|lomo)s?", numDe=s=>NUMS[s]||+s||0;
+const llano=s=>String(s).replace(/[^\n]/gu,c=>{ const n=c.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); return n.length===c.length?n:c.toLowerCase().length===c.length?c.toLowerCase():c; });
+function leerPedido(txt){
+  const r={}, quita=s=>s.replace(/^[\s:,.;*_–-]+|[\s:,;*_–-]+$/g,"").replace(/\s+/g," ");
+  let remite="", telR="";
+  // encabezados que pone WhatsApp al copiar varios mensajes: [14/12/26, 3:45 p. m.] Ana: …
+  let T=String(txt||"").normalize("NFC").replace(/\r/g,"").replace(/[\u200e\u200f\u202a-\u202e]/g,"").replace(/[\u00a0\u202f]/g," ").split("\n").map(l=>{
+    const m=l.match(/^\s*\[?\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?\s*m\.?)?\]?\s*(?:-\s*)?([^:\n]{1,40}):\s*/i);
+    if(!m) return l; const q=llano(m[1]); if(/\d{3}/.test(q)){ const z=q.replace(/\D/g,"").slice(-10); if(z.length===10&&z[0]==="3") telR=z; } else if(!remite&&!/angela naranjo|francia bueno|tata|dolly|pollos/.test(q)) remite=quita(m[1].replace(/^~/,"")); return l.slice(m[0].length);
+  }).join("\n").replace(/[*_~]/g," ").replace(/½/g," 1/2 ").replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27bf\ufe0f\u200d]/gu," ");
+  const borra=(i,n)=>{ T=T.slice(0,i)+T.slice(i,i+n).replace(/[^\n]/g," ")+T.slice(i+n); }, L=()=>llano(T);
+  const saca=(re,g=0)=>{ const m=L().match(re); if(!m) return null; const o=T.substr(m.index,m[0].length); const ini=g?m.index+m[0].lastIndexOf(m[g]):m.index, v=g?T.substr(ini,m[g].length):o; borra(m.index,m[0].length); return {m,v}; };
+  saca(/pollos? rellenos? dolly/);
+  // teléfono
+  let x=saca(/(?:\b(?:tel(?:efono)?|cel(?:ular)?|whatsapp|contacto|numero)\b\.?\s*:?\s*)?(?:\+?\s?57[\s-]?)?\b(3(?:[\s.-]?\d){9})\b/,1); if(x) r.tel=x.v.replace(/\D/g,""); else if(telR) r.tel=telR;
+  // renglones con título
+  const tit=re=>{ const y=saca(new RegExp("(?:^|\\n)[ \\t•-]*(?:"+re+")[ \\t]*[:=][ \\t]*([^\\n]+)"),1); return y?quita(y.v):""; };
+  r.nombre=tit("nombre(?: completo| del cliente| de quien recibe)?|cliente|a nombre de|quien recibe|recibe"); 
+  const tDir=tit("direccion(?: de entrega)?|dir|lugar(?: de entrega)?"), tBar=tit("barrio|sector"), tCiu=tit("ciudad|municipio|destino");
+  // plata: abono y valor
+  const D_="\\$?\\s*(\\d{1,3}(?:[.,]\\d{3})+|\\d{2,7})\\s*(?:mil\\b|k\\b|pesos\\b)?";
+  const dinero=re=>{ const y=saca(re,1); return y?leePlata(y.v):0; };
+  const y0=L().match(/\babon\w*\s+(?:el\s+)?(?:dia\s+|el\s+)(\d{1,2})\b/); if(y0) borra(y0.index,y0[0].length); else r.abono=dinero(new RegExp("\\b(?:abon\\w*|anticipo|adelant\\w*|pago|pague|consign\\w*|transf\\w*)\\b(?:\\s+(?:de|con|por|en|un|nequi|ya|le|fue))*\\s*:?\\s*"+D_))||dinero(new RegExp("(?:\\b(?:deja|dejo|dejan|envio|mando|di|dio)\\s+)?"+D_+"\\s+(?:de\\s+|como\\s+)?(?:abono|anticipo|adelanto)\\b"));
+  r.total=dinero(new RegExp("\\b(?:valor(?: total)?|total|precio|vale|cuesta|costo|son)\\b(?:\\s+(?:de|del pedido|a pagar|es))*\\s*:?\\s*"+D_.replace("\\d{2,7}","\\d{3,7}")))||dinero(/(?:\$\s*)(\d{1,3}(?:[.,]\d{3})+|\d{2,7})\b/);
+  // dirección
+  const via="(?:calle|cll|cl|carrera|cra|kra|kr|cr|avenida|av|diagonal|dg|transversal|tv)\\b\\.?\\s*(?=\\d|[a-z]+\\s*\\d)|(?:manzana|mzna|mz)\\b\\.?\\s*\\w", sig="(?:apto|apartamento|apt|casa|torre|piso|edificio|ed\\b|edif|conjunto|conj|bloque|blq|interior|int\\b|manzana|mz|unidad|urbanizacion|local|oficina|#|n[o°]\\b|\\d+[a-z]?\\s*-)";
+  const fin="(?=\\n|$|;|\\bbarrio\\b|\\bb\\/|\\bpara\\b|\\bentreg|\\bel (?:dia|"+DIAS.join("|")+")|\\ba las\\b|\\bmanana\\b|\\bhoy\\b|\\.\\s+[a-z](?!\\w*\\s*\\d)|\\.\\s*$|,(?!\\s*"+sig+"))";
+  if(tDir) r.dir=tDir;
+  else { x=saca(new RegExp("\\b(?:direccion\\s*(?:es|de entrega)?\\s*|en la\\s+)?((?:"+via+")[^\\n]*?)"+fin,""),1)||saca(new RegExp("\\b((?:conjunto|edificio|torres? de|urbanizacion)\\s+[^\\n]*?)"+fin),1); if(x){ r.dir=quita(x.v); const y=T.slice(x.m.index+x.m[0].length).match(/^[ \t]?[,.-][ \t]{0,2}((?:[A-ZÁÉÍÓÚÑa-záéíóúñ]+[ \t]*){1,4})(?=\n|$|[,.;])/); if(y&&!tBar&&!CIUDADES.some(c=>norm(y[1]).includes(norm(c)))&&!/\b(?:pollo|rollo|lomo|gracias|para|entreg|abon|pag|el|medio|sin|con|manana|hoy|soy|favor|barrio)/.test(norm(y[1]))){ r.barrio=quita(y[1]); borra(x.m.index+x.m[0].length,y[0].length); } } }
+  // barrio y ciudad
+  if(tBar) r.barrio=tBar;
+  else if(!r.barrio) { x=saca(/(?:\bbarrio\b|\bb\/|\bsector\b)\s*:?\s*([^\n,.;()]+?)(?=\n|$|[,.;()]|\bpara\b|\bel dia\b|\bentreg|\bcon\b|\bmanana\b|\ba las\b|\s-\s|\b(?:manizales|pereira|chinchina|villamaria|villa maria|dosquebradas|santa rosa|neira|armenia|medellin)\b)/,1); if(x) r.barrio=quita(x.v); }
+  const enDir=llano([tCiu,r.dir||"",T].join(" \n ")), CI=[["Villamaría","villa ?maria"],["Dosquebradas","dos ?quebradas"],["Santa Rosa","santa rosa|s\\. ?rosa"],["Chinchiná","chinchina"],["Pereira","pereira"],["Neira","neira"],["Armenia","armenia"],["Medellín","medellin"],["Manizales","manizales"]];
+  for(const [c,re] of CI) if(new RegExp("\\b(?:"+re+")\\b").test(enDir)){ r.ciudad=c; break; }
+  if(!r.ciudad&&tCiu) r.ciudad=tCiu;
+  if(r.ciudad){ const re=new RegExp("\\b(?:(?:en|de|para|a)\\s+)?(?:"+CI.map(c=>c[1]).join("|")+")\\b"); let k=0; while(k++<4&&saca(re)); }
+  if(!r.barrio&&(!r.ciudad||r.ciudad==="Manizales")) for(const [k,n] of BARRIOS){ const kk=k==="francia"?"la francia":k; if(new RegExp("\\b(?:(?:en|de|para)\\s+)?(?:la\\s+|el\\s+|las\\s+)?"+kk.replace(/[.*+?^$()|[\]\\]/g,"\\$&")+"\\b").test(L())){ r.barrio=n; saca(new RegExp("\\b(?:(?:en|de|para)\\s+)?(?:la\\s+|el\\s+|las\\s+)?"+kk+"\\b")); break; } }
+  // hora (antes que la fecha, para que "en la mañana" no se lea como el día siguiente)
+  x=saca(/\b(?:(?:a|tipo|sobre|hacia|antes de|despues de)\s+(?:las?|eso de las?)\s+|hora\s*:?\s*(?:a las\s+)?)?(\d{1,2}(?::\d{2})?)\s*(a\.?\s?m\b\.?|p\.?\s?m\b\.?|de la (?:manana|tarde|noche)|del (?:dia|mediodia))/);
+  if(x){ const s=x.m[2].replace(/[\s.]/g,""); r.hora=x.m[1]+(s==="am"||s==="delamanana"?" am":s==="pm"||s==="delatarde"||s==="delanoche"?" pm":" m"); const a=x.m[0].match(/^(antes|despues) de/); if(a) r.hora=(a[1]==="antes"?"Antes de las ":"Después de las ")+r.hora; }
+  else if(x=saca(/\b(?:a las|hora\s*:?)\s+(\d{1,2}(?::\d{2})?)\b/)) r.hora=x.m[1];
+  else if(x=saca(/\b(antes del?|despues del?|al?)?\s*medio ?dia\b/)) r.hora=/^antes/.test(x.m[0])?"Antes del mediodía":/^despues/.test(x.m[0])?"Después del mediodía":"Mediodía";
+  x=saca(/\b(?:en|por|de|a)\s+la\s+(manana|tarde|noche)\b/); if(x&&!r.hora) r.hora="Por la "+(x.m[1]==="manana"?"mañana":x.m[1]);
+  // fecha
+  const hoy=new Date(); hoy.setHours(12,0,0,0); const mas=n=>{ const d=new Date(hoy); d.setDate(d.getDate()+n); return iso(d); };
+  const arma=(d,m,a)=>{ if(d<1||d>31||m<0||m>11) return ""; let y=a?(a<100?2000+a:a):hoy.getFullYear(); let f=new Date(y,m,d,12); if(f.getDate()!==d) return ""; if(!a&&hoy-f>60*864e5) f=new Date(y+1,m,d,12); return iso(f); };
+  const ds="(?:(?:"+DIAS.join("|")+")\\s*,?\\s*)?", pre="(?:\\b(?:para|entregar?|fecha(?: de entrega)?|dia)\\b\\s*:?\\s*)*(?:\\bel\\s+)?(?:dia\\s+)?";
+  if(x=saca(new RegExp(pre+ds+"\\b(\\d{1,2})\\s*(?:de\\s+|-|\\/)?\\s*("+MESES.join("|")+")[a-z]*\\b\\.?(?:\\s*(?:de|del|-|\\/)?\\s*(20\\d{2}))?"))) r.fecha=arma(+x.m[1],MESES.indexOf(x.m[2]),+x.m[3]||0);
+  else if(x=saca(new RegExp(pre+ds+"(?<![\\d#])(\\d{1,2})[\\/-](1[0-2]|0?[1-9])(?:[\\/-](\\d{4}|\\d{2}))?(?![\\d\\/]|\\s*(?:pollo|rollo|lomo))"))) { if(x.m[0].trim()!=="1/2") r.fecha=arma(+x.m[1],+x.m[2]-1,+x.m[3]||0); }
+  else if(x=saca(new RegExp("(?:\\b(?:para|entregar?|entrega|fecha)\\b\\s*:?\\s*)?(?:\\b(?:el|este)\\s+)?(?:"+DIAS.join("|")+")\\s*,?\\s*(\\d{1,2})\\b(?!\\s*(?:pollo|rollo|lomo|medio|y medio))"))
+        ||saca(/\b(?:(?:para|entregar?|entrega|fecha)\s*:?\s*(?:el\s+)?(?:dia\s+)?|el\s+(?:dia\s+)?|dia\s+)(\d{1,2})\b(?!\s*(?:pollo|rollo|lomo|medio|y medio|persona|porcion|\/|:))/)){ const d=+x.m[1]; let m=hoy.getMonth(), y=hoy.getFullYear(); if(d<hoy.getDate()) m++; if(m>11){m=0;y++;} r.fecha=arma(d,m,y); }
+  else if(saca(/\b(?:para\s+)?pasado manana\b/)) r.fecha=mas(2);
+  else if(saca(/\b(?:para\s+)?manana\b/)) r.fecha=mas(1);
+  else if(saca(/\b(?:para\s+)?hoy\b/)) r.fecha=mas(0);
+  else if(x=saca(new RegExp("\\b(?:para\\s+)?(?:el\\s+|este\\s+)?(?:proximo\\s+)?("+DIAS.join("|")+")\\b"))) r.fecha=mas((DIAS.indexOf(x.m[1])-hoy.getDay()+7)%7||7);
+  saca(/\b(?:fecha(?: de entrega)?|dia de entrega|entrega|hora)\s*:/);
+  // detalles
+  const det=[], fd="(?=\\n|$|[,.;()]|\\bpara (?:el|la|entreg|manana|hoy)|\\by\\s+(?:\\d|un|una|medio|dos|tres)|\\bentreg|\\bgracias|\\bpor favor|\\bporfa)";
+  for(const re of ["\\b(?:una?\\s+|\\d{1,2}\\s+)?(?:ensalada|arroz|papas?|salsa|postre)\\b[^\\n]*?","\\b(?:para\\s+)?\\d{1,3}\\s+(?:porcion\\w*|personas|pers\\b)[^\\n]*?","\\b(?:\\d\\s+)?(?:sin|con)\\s+(?!gusto|mucho|todo|usted|ustedes|domicilio|cuid)[^\\n]*?","\\b(?:bien (?:cocid|asad|dorad)\\w*)[^\\n]*?"]){ let k=0, y; while(k++<4&&(y=saca(new RegExp(re+fd)))) det.push(quita(y.v).replace(/\s+(?:con|y|de|sin)$/i,"")); }
+  for(let i=det.length;i--;) if(/^(?:\d\s*)?(?:con|sin)?$/i.test(det[i])) det.splice(i,1);
+  if(det.length){ let s=det.join(", "); if(s===s.toUpperCase()) s=s.toLowerCase(); r.detalle=s.charAt(0).toUpperCase()+s.slice(1); }
+  // qué pidió
+  saca(/\brollos?( de (?:pollo|carne))\b/,1)&&0;
+  const orig=llano(String(txt||"").replace(/½/g," 1/2 ")).replace(/pollos? rellenos? dolly/g," ").replace(/(rollos?) de (?:pollo|carne)/g,"$1").replace(/\bmismo pollo\b/g," ").replace(/\b(pollo|rollo|lomo)(s?) (?:rellenos?|enteros?|completos?|de cerdo)\b/g,"$1$2").replace(/[*_~()]/g," ");
+  let Q=orig; const q=cero(); let hay=false; const come=(re,f)=>{ Q=Q.replace(re,(...a)=>{ hay=true; f(a); return " · "; }); }, M_="(?:medi[oa]s?|1\\s*\\/\\s*2)", an="(?<![\\w#\\/.-])";
+  come(new RegExp("\\b"+PR_+"[ \\t]*(?::|x)[ \\t]*(\\d{1,2})\\b(?!\\s*\\/)","g"),a=>{ q[a[1]]+=+a[2]; });
+  come(new RegExp(an+N_+"\\s*(?:y\\s+|\\s)"+M_+"\\s+(?:de\\s+)?"+PR_+"\\b","g"),a=>{ const n=numDe(a[1]); if(/\by\b/.test(a[0])||!/medi[oa]s/.test(a[0])){ q[a[2]]+=n; q["m"+a[2]]++; } else q["m"+a[2]]+=n; });
+  come(new RegExp(an+"(?:"+N_+"\\s+)?"+PR_+"\\s+y\\s+"+M_+"(?!\\s*(?:de\\s+)?(?:pollo|rollo|lomo|dia))","g"),a=>{ q[a[2]]+=a[1]?numDe(a[1]):1; q["m"+a[2]]++; });
+  come(new RegExp(an+M_+"\\s+(?:de\\s+)?"+PR_+"\\b","g"),a=>{ q["m"+a[1]]++; });
+  come(new RegExp(an+N_+"\\s+(?:de\\s+)?"+PR_+"\\b","g"),a=>{ q[a[2]]+=numDe(a[1]); });
+  for(const k of ["pollo","rollo","lomo"]) if(!q[k]&&!q["m"+k]&&new RegExp("\\b"+k+"\\b").test(Q)&&(!hay||k!=="pollo")){ q[k]=1; }
+  if(Object.values(q).some(Boolean)) r.q=q;
+  // nombre
+  if(!r.nombre){ x=saca(/\b(?:a nombre de|mi nombre es|me llamo|le habla|te habla|habla con|soy|de parte de|pedido (?:de|para)(?! *(?:\d|un|una|medio|dos|tres|pollo|rollo|lomo|el|la|manana|hoy)\b)|para (?:la senora|el senor|dona|don))\s+([a-z\u00f1 ]{2,40}?)(?=\n|$|[,.;:()\d]|\by\b|\bpara\b|\bnecesito\b|\bquiero\b|\bquisiera\b)/,1); if(x) r.nombre=quita(x.v); }
+  if(!r.nombre&&remite) r.nombre=remite;
+  if(!r.nombre){
+    const NO=/^(?:hola|buen[oa]s?|dias?|tardes?|noches?|gracias|por|favor|porfa|senora?|dona|don|quiero|quisiera|necesito|me|regala|encargo|encargar|pedido|pedir|deseo|si|no|ok|listo|muchas|y|e|el|la|los|las|de|del|en|a|con|para|un|una|uno|dos|tres|cuatro|cinco|seis|medio|media|medios|pollos?|rollos?|lomos?|rellenos?|cerdo|es|son|queda|confirmo|confirmado|vecin[oa]|como|esta|estan|que|le|les|lo|te|nos|separar?|apart\w*|recoge|recojo|entrega|entregar|domicilio|nequi|pago|pagado|abono|total|valor|carne|entero|todo|fecha|hora|barrio|direccion|telefono|celular)$/;
+    for(const l of T.split("\n")){
+      const ps=l.split(/[,.;:()\d$/#-]/).map(s=>s.trim()).filter(Boolean); let ok="";
+      for(const s of ps){ const w=s.split(/\s+/); let i=0; while(i<w.length&&NO.test(llano(w[i]))) i++; const o=[]; for(;i<w.length;i++){ const t=llano(w[i]); if(NO.test(t)&&!(/^(?:de|del|la|los|las|y)$/.test(t)&&i+1<w.length&&!NO.test(llano(w[i+1])))) break; if(!/^[a-z\u00f1'’]+$/.test(t)) break; o.push(w[i]); } const n=o.join(" "); if(o.length&&o.length<=5&&n.length>2&&/^[A-ZÁÉÍÓÚÑ]/.test(n)){ ok=n; break; } }
+      if(ok){ r.nombre=ok; break; }
+    }
+    // todo en minúscula: se acepta el primer renglón si solo trae un nombre
+    if(!r.nombre){ const w=(String(txt).trim().split("\n")[0]||"").trim().split(/\s+/); if(w.length>=2&&w.length<=4&&w.every(c=>/^[a-z\u00f1]{2,}$/.test(llano(c))&&!NO.test(llano(c)))&&!BARRIOS.some(b=>llano(w.join(" ")).includes(b[0]))) r.nombre=w.join(" "); }
+  }
+  for(const k of ["barrio","dir"]) if(r[k]&&r[k].length>3&&r[k]===r[k].toUpperCase()&&/[A-Z]{3}/.test(r[k])) r[k]=r[k].toLowerCase().replace(/(^|[\s#-])([a-záéíóúñ])/g,(_,a,b)=>a+b.toUpperCase());
+  if(r.barrio){ const b=BARRIOS.find(b=>llano(r.barrio).replace(/^(?:la|el|las) /,"")===b[0]); if(b) r.barrio=b[1]; }
+  const nt=[]; if(y0) nt.push("Abona el "+y0[1]); if(/\brecog|\brecojo|pasa(?:n|mos)? por\b/.test(orig)) nt.push("Recoge el pedido"); if(nt.length) r.notas=nt.join(". ");
+  if(r.nombre) r.nombre=r.nombre.split(" ").map(w=>/^(de|del|la|los|las|y)$/i.test(w)?w.toLowerCase():w===w.toUpperCase()||w===w.toLowerCase()?w.charAt(0).toUpperCase()+w.slice(1).toLowerCase():w).join(" ");
+  for(const k in r) if(!r[k]) delete r[k];
+  return r;
+}
+/* pone en el formulario lo que se entendió y avisa lo que falta */
+function llenaPedido(){
+  const t=$("#f-msj").value.trim(), E=$("#f-leido"); if(!t){ $("#f-msj").focus(); return toast("Primero pegue el mensaje"); }
+  let r={}; try{ r=leerPedido(t); }catch(e){}
+  const pon=(id,v)=>{ if(v) $(id).value=v; };
+  pon("#f-nombre",r.nombre); pon("#f-detalle",r.detalle); pon("#f-fecha",r.fecha); pon("#f-hora",r.hora); pon("#f-barrio",r.barrio); pon("#f-dir",r.dir); pon("#f-tel",r.tel); pon("#f-notas",r.notas);
+  if(r.ciudad){ const c=$("#f-ciu"), o=[...c.options].find(o=>norm(o.text)===norm(r.ciudad)); c.value=o?o.value:"+"; $("#f-ciu2").hidden=!!o; if(!o) $("#f-ciu2").value=r.ciudad; }
+  if(r.q){ form.q=r.q; for(const k in r.q) $("#q-"+k).textContent=r.q[k]; }
+  if(r.total){ form.auto=false; $("#f-total").value=r.total; } autoTotal();
+  if(r.abono) $("#f-abono").value=r.abono;
+  const si=[["Nombre",r.nombre],["Pedido",r.q&&cosas(r.q)],["Detalles",r.detalle],["Entrega",r.fecha&&diaTxt(r.fecha)+(r.hora?", "+r.hora:"")],["Hora",!r.fecha&&r.hora],["Ciudad",r.ciudad],["Barrio",r.barrio],["Dirección",r.dir],["Teléfono",r.tel],["Valor",r.total&&plata(r.total)],["Abono",r.abono&&plata(r.abono)],["Nota",r.notas]].filter(x=>x[1]);
+  const no=[["el nombre",r.nombre],["qué pidió",r.q],["el día de entrega",r.fecha],["la dirección",r.dir||r.barrio],["el teléfono",r.tel]].filter(x=>!x[1]).map(x=>x[0]);
+  E.hidden=false;
+  E.innerHTML=(si.length?'<b>Esto entendí:</b>'+si.map(x=>'<div class="par"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join(""):'<b>No entendí este mensaje.</b><p>Llene los datos abajo.</p>')+(si.length&&no.length?'<p class="nofue"><b>Falta:</b> '+no.join(", ")+'.</p>':"")+(si.length?'<p class="pista">Revise los datos abajo antes de guardar.</p>':"");
+}
 function sheetForm(p){
   const n=!p; p=p||{};
   form={q:cq(p),auto:n||!p.total};
-  return '<button type="button" class="cerrar" data-act="'+(n?"cerrar":"volver")+'">Volver</button><h2>'+(n?"Pedido nuevo":"Editar pedido")+'</h2>'+(n&&ia?FOTO("p","Leer pantallazo de WhatsApp"):"")+
+  return '<button type="button" class="cerrar" data-act="'+(n?"cerrar":"volver")+'">Volver</button><h2>'+(n?"Pedido nuevo":"Editar pedido")+'</h2>'+(n&&ia?FOTO("p","Leer pantallazo de WhatsApp"):"")+(n?PEGAR:"")+
   '<div class="campo"><label for="f-nombre">Nombre del cliente</label><input type="text" id="f-nombre" value="'+esc(p.nombre)+'" autocomplete="off"></div>'+
   '<div class="caja"><span class="lab">¿Qué pidió?</span>'+paso("pollo","Pollo entero")+paso("mpollo","Medio pollo")+paso("rollo","Rollo entero")+paso("mrollo","Medio rollo")+paso("lomo","Lomo entero")+paso("mlomo","Medio lomo")+'</div>'+
-  '<div class="campo"><label for="f-detalle">Detalles (sin pimentón, con verduras, ensalada…)</label><input type="text" id="f-detalle" value="'+esc(p.detalle)+'" autocomplete="off">'+MIC("f-detalle")+'</div>'+
+  '<div class="campo"><label for="f-detalle">Detalles (sin pimentón, con verduras, ensalada…)</label><input type="text" id="f-detalle" value="'+esc(p.detalle)+'" autocomplete="off"></div>'+
   '<div class="dos"><div class="campo"><label for="f-fecha">Día de entrega</label><input type="date" id="f-fecha" value="'+esc(p.fecha)+'"></div><div class="campo"><label for="f-hora">Hora</label><input type="text" id="f-hora" value="'+esc(p.hora)+'" placeholder="Ej: 11 am" autocomplete="off"></div></div>'+
   '<div class="campo"><label for="f-ciu">Ciudad o destino</label><select id="f-ciu"><option value="">Sin anotar</option>'+[...new Set([...CIUDADES,...[...pedidos.values()].map(x=>x.ciudad).filter(Boolean)])].map(c=>'<option'+(c===(p.ciudad??(n?"Manizales":""))?" selected":"")+'>'+esc(c)+'</option>').join("")+'<option value="+">Otra…</option></select><input type="text" id="f-ciu2" placeholder="Escriba la ciudad" hidden style="margin-top:8px" autocomplete="off"></div>'+
   '<div class="campo"><label for="f-barrio">Barrio</label><input type="text" id="f-barrio" value="'+esc(barrioDe(p))+'" autocomplete="off"></div>'+
@@ -637,7 +747,7 @@ function sheetForm(p){
   '<div class="campo"><label for="f-tel">Teléfono</label><input type="tel" id="f-tel" value="'+esc(p.tel)+'" autocomplete="off"></div>'+
   '<div class="campo"><label for="f-total">Valor del pedido</label><input type="text" inputmode="numeric" id="f-total" value="'+(p.total?p.total:"")+'" placeholder="Ej: 130"><p class="pista" id="f-pista"></p></div>'+
   (n?'<div class="caja"><div class="campo"><label for="f-abono">¿Dejó abono? ¿Cuánto?</label><input type="text" inputmode="numeric" id="f-abono" placeholder="Si no abonó, déjalo vacío"></div><div class="campo"><span class="lab">¿Quién lo recibió?</span>'+segQuien("fq",soy)+'</div></div>':"")+
-  '<div class="campo"><label for="f-notas">Notas</label><input type="text" id="f-notas" value="'+esc(p.notas)+'" autocomplete="off">'+MIC("f-notas")+'</div>'+
+  '<div class="campo"><label for="f-notas">Notas</label><input type="text" id="f-notas" value="'+esc(p.notas)+'" autocomplete="off"></div>'+
   '<button type="button" class="btn lleno" data-act="guardarpedido">Guardar pedido</button>';
 }
 function pistaTotal(){ const e=$("#f-total"); if(!e) return; const v=leePlata(e.value); $("#f-pista").textContent=v?"Precio: "+plata(v):((form.q.lomo||form.q.mlomo)?"El lomo no tiene precio fijo: escríbalo.":"Escriba el precio. Puede poner 130 para $130.000"); }
@@ -756,7 +866,7 @@ function renderCuentas(){
   h+='<div class="grupo">Quién ha recibido plata de clientes</div><div class="caja">'+SOCIAS.map(s=>'<div class="par"><span>'+s+'</span><b>'+plata(c.rec[s])+'</b></div>').join("")+'<div class="par"><span>Sin anotar quién</span><b>'+plata(c.cobrado-c.rec.Tata-c.rec.Francia)+'</b></div></div>';
   $("#cuentas").innerHTML='<div style="display:flex;flex-direction:column;gap:12px">'+h+'</div>';
 }
-function sheetGasto(){ return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Gasto nuevo</h2>'+(sheet.n?'<p class="tag ok" style="align-self:flex-start">'+(sheet.n===1?"Va 1 gasto guardado":"Van "+sheet.n+" gastos guardados")+'</p>':"")+(ia?FOTO("g","Leer foto de la factura")+'<label class="btn" for="foto-l">'+bi('<path d="M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1"/>')+'Leer foto de una lista</label><input type="file" id="foto-l" accept="image/*" hidden><p class="pista">Para una hoja del cuaderno o una factura con varias compras: saca un gasto por renglón.</p>':"")+'<div class="campo"><span class="lab">¿En qué fue?</span><div class="chips">'+CATS.map(c=>'<button type="button" class="chip" data-act="cat" data-v="'+c+'">'+c+'</button>').join("")+'</div></div><div class="campo"><label for="g-desc">¿Qué compraron? (si quiere dar más detalle)</label><input type="text" id="g-desc" placeholder="Ej: 10 pollos, cajas, domicilio a Pereira" autocomplete="off">'+MIC("g-desc")+'</div><div class="campo"><label for="g-valor">¿Cuánto costó?</label><input type="text" inputmode="numeric" id="g-valor" placeholder="Ej: 85"><p class="pista" id="g-pista">Puede escribir 85 para $85.000</p></div><div class="campo"><span class="lab">¿Quién pagó? (obligatorio)</span>'+segQuien("gq",sheet.q||"",[...SOCIAS,"Negocio"])+'</div><div class="campo"><label for="g-fecha">Día</label><input type="date" id="g-fecha" value="'+(sheet.fecha||hoyISO())+'"></div><div class="campo"><span class="lab">Foto de la factura (si la tiene)</span><div class="facts" id="g-fotos"></div>'+ADJ("Agregar foto de la factura")+'</div><button type="button" class="btn lleno" data-act="guardargasto">Guardar gasto</button><button type="button" class="btn" data-act="guardargasto" data-v="otro">Guardar y anotar otro</button>'; }
+function sheetGasto(){ return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Gasto nuevo</h2>'+(sheet.n?'<p class="tag ok" style="align-self:flex-start">'+(sheet.n===1?"Va 1 gasto guardado":"Van "+sheet.n+" gastos guardados")+'</p>':"")+(ia?FOTO("g","Leer foto de la factura")+'<label class="btn" for="foto-l">'+bi('<path d="M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1"/>')+'Leer foto de una lista</label><input type="file" id="foto-l" accept="image/*" hidden><p class="pista">Para una hoja del cuaderno o una factura con varias compras: saca un gasto por renglón.</p>':"")+'<div class="campo"><span class="lab">¿En qué fue?</span><div class="chips">'+CATS.map(c=>'<button type="button" class="chip" data-act="cat" data-v="'+c+'">'+c+'</button>').join("")+'</div></div><div class="campo"><label for="g-desc">¿Qué compraron? (si quiere dar más detalle)</label><input type="text" id="g-desc" placeholder="Ej: 10 pollos, cajas, domicilio a Pereira" autocomplete="off"></div><div class="campo"><label for="g-valor">¿Cuánto costó?</label><input type="text" inputmode="numeric" id="g-valor" placeholder="Ej: 85"><p class="pista" id="g-pista">Puede escribir 85 para $85.000</p></div><div class="campo"><span class="lab">¿Quién pagó? (obligatorio)</span>'+segQuien("gq",sheet.q||"",[...SOCIAS,"Negocio"])+'</div><div class="campo"><label for="g-fecha">Día</label><input type="date" id="g-fecha" value="'+(sheet.fecha||hoyISO())+'"></div><div class="campo"><span class="lab">Foto de la factura (si la tiene)</span><div class="facts" id="g-fotos"></div>'+ADJ("Agregar foto de la factura")+'</div><button type="button" class="btn lleno" data-act="guardargasto">Guardar gasto</button><button type="button" class="btn" data-act="guardargasto" data-v="otro">Guardar y anotar otro</button>'; }
 const catDe=d=>{ const t=norm(d); return /pollo/.test(t)?"Pollo":/carne|pernil|res|lomo|cerdo/.test(t)?"Carne":/verdura|zanahoria|habichuela|cebolla|papa|tomate/.test(t)?"Verduras":/bandeja|desechable|empaque|caja|bolsa|aluminio/.test(t)?"Empaques":/\bgas\b|pipa/.test(t)?"Gas":/domicilio|transporte|taxi|flete/.test(t)?"Domicilio":"Otros"; };
 function sheetLista(){ const it=sheet.items, tot=it.reduce((a,x)=>a+leePlata(String(x.valor||"")),0);
   return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Revise los gastos de la foto</h2><p class="aviso">La app puede leer mal un número o una palabra. Mire cada renglón, corrija lo que no esté bien y quite lo que sobre.</p><div class="campo"><span class="lab">¿Quién pagó todos estos? (obligatorio)</span>'+segQuien("lq",sheet.q||"",[...SOCIAS,"Negocio"])+'</div>'+
@@ -927,12 +1037,7 @@ document.addEventListener("click",async ev=>{
   else if(a==="deshacer"){ const f=deshacer; deshacer=null; $("#toast").hidden=true; if(f) guardar(f,"Listo, se deshizo"); }
   else if(a==="letra"){ zoomN=(zoomN+1)%3; try{localStorage.setItem("letra",zoomN)}catch(e){} letra(); }
   else if(a==="cat"){ sheet.cat=v; for(const c of document.querySelectorAll('[data-act="cat"]')) c.classList.toggle("on",c===b); const d=$("#g-desc"); if(!d.value.trim()||CATS.includes(d.value.trim())) d.value=v==="Otros"?"":v; }
-  else if(a==="mic"){
-    if(!dic) return; if(dicEl){ dic.stop(); return; }
-    dicEl=$("#"+v); dicBase=dicEl.value.trim(); dicBtn=b; b.textContent="Parar de dictar";
-    dic.start().catch(()=>{ finDic(); toast("No se pudo usar el micrófono"); });
-  }
-  else if(a==="revisado") guardar(()=>ref().update({revisar:false}),"Listo");
+  else if(a==="revisado"){ const r=db.doc("pedidos/"+(b.dataset.id||sheet.id)); guardar(()=>r.update({revisar:false}),"Pedido confirmado",()=>r.update({revisar:true})); }
   else if(a==="abq"){ const ab=p.abonos.map((x,i)=>i==b.dataset.i?{...x,q:v}:{...x}); guardar(()=>ref().update({abonos:ab}),"Guardado"); }
   else if(a==="abx"){ const i=+b.dataset.i; if(sheet.quitar!==i){ sheet.quitar=i; renderSheet(); return; } sheet.quitar=null; const r=ref(), antes=p.abonos.map(x=>({...x})); guardar(()=>r.update({abonos:antes.filter((x,j)=>j!==i)}),"Pago quitado",()=>r.update({abonos:antes})); }
   else if(a==="borrar"){ if(!sheet.borrar){ sheet.borrar=true; renderSheet(); return; } const id=sheet.id, {id:_i,...dat}=p; sheet=null; renderSheet(); guardar(()=>db.doc("pedidos/"+id).delete(),"Pedido borrado",()=>db.doc("pedidos/"+id).set(dat)); }
@@ -946,6 +1051,7 @@ document.addEventListener("click",async ev=>{
     if(await guardar(()=>db.doc("pedidos/"+id).update({abonos:ab}),"Pago guardado",()=>db.doc("pedidos/"+id).update({abonos:antes}))){ if(sheet&&sheet.vo){ sheet=sheet.ori; renderSheet(); } else if(vista==="inicio"){ sheet=null; renderSheet(); } else abrir({tipo:"det",id}); }
   }
   else if(a==="mas"||a==="menos"){ form.q[v]=Math.max(0,form.q[v]+(a==="mas"?1:-1)); $("#q-"+v).textContent=form.q[v]; autoTotal(); }
+  else if(a==="leermsj") llenaPedido();
   else if(a==="guardarpedido"){
     const nombre=$("#f-nombre").value.trim(); if(!nombre) return toast("Escriba el nombre del cliente");
     let ciudad=$("#f-ciu").value; if(ciudad==="+") ciudad=$("#f-ciu2").value.trim();
@@ -993,6 +1099,7 @@ document.addEventListener("change",async ev=>{
   }
   else if(t.id==="carga-f"&&t.files[0]) cargaFacturas(t.files[0]);
 });
+document.addEventListener("paste",ev=>{ if(ev.target.id==="f-msj") setTimeout(llenaPedido,60); });
 document.addEventListener("input",ev=>{
   const t=ev.target;
   if(t.id==="busca"){ busca=t.value; renderPedidos(); }
@@ -1012,16 +1119,6 @@ document.addEventListener("change",ev=>{
 /* ---------- Datos ---------- */
 soy=NF(soy); letra(); render();
 (()=>{ let visto=false; try{ visto=sessionStorage.getItem("hola")==="1"; }catch(e){} if(visto) $("#hola").remove(); })();
-(function(){ const R=window.SpeechRecognition||window.webkitSpeechRecognition; if(!R) return; let r=null;
-  dic={ start(){ return new Promise((ok,no)=>{ try{ r=new R(); r.lang="es-CO"; r.interimResults=true; r.continuous=false;
-      r.onresult=e=>{ let fin="",par=""; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else par+=t; }
-        if(!dicEl||!dicEl.isConnected) return;
-        if(fin){ dicBase=(dicBase?dicBase+" ":"")+fin.trim(); dicEl.value=dicBase; } else dicEl.value=(dicBase?dicBase+" ":"")+par; };
-      r.onerror=e=>{ if(e.error==="not-allowed"||e.error==="service-not-allowed") toast("Dé permiso al micrófono para dictar"); };
-      r.onend=()=>{ r=null; finDic(); };
-      r.start(); ok(); }catch(e){ r=null; no(e); } }); },
-    stop(){ try{ if(r) r.stop(); }catch(e){} } };
-})();
 /* ---- datos en Supabase: todo pasa por funciones que piden la clave del negocio ---- */
 const SB_URL="https://uzzopwpxnkzffqfzyqwi.supabase.co", SB_KEY="sb_publishable_J1U5WnyGSIjUrwaNXkO9xg_WdofFi8Q";
 let clave=""; try{ clave=localStorage.getItem("clave")||""; }catch(e){}
