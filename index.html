@@ -305,6 +305,17 @@ header.top h1{display:flex;align-items:center;gap:8px;font-size:22px;line-height
 #gastos .plata+.grupo{margin-top:16px}
 #hola{position:fixed;inset:0;z-index:50;background:var(--deep);color:var(--on-deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;transition:opacity .4s}
 #hola.fuera{opacity:0;pointer-events:none}
+.facts{display:flex;flex-wrap:wrap;gap:12px}
+.facts:empty{display:none}
+.facts{margin-bottom:12px}
+.campo label.btn{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:var(--brand);font-size:18px;font-weight:700;cursor:pointer}
+.campo label.btn svg{flex:none;margin:0;position:static}
+.fact{width:104px;height:136px;padding:0;border:2px solid var(--inb);border-radius:14px;background:var(--sunk);color:var(--soft);font:inherit;font-size:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.fact img{width:100%;height:100%;object-fit:cover;display:block}
+#verf{position:fixed;inset:0;z-index:55;background:var(--deep);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;gap:12px}
+#verf .verb{display:flex;gap:12px}
+#verf .verc{flex:1;overflow:auto;border-radius:14px;background:#fff}
+#verf img{width:100%;max-width:900px;display:block;margin:0 auto}
 #llave{position:fixed;inset:0;z-index:60;background:var(--deep);color:var(--on-deep);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
 #llave form{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:420px;text-align:center}
 #llave .ic{width:88px;height:88px}
@@ -731,7 +742,7 @@ function renderGastos(){
   let h='<div class="plata"><span class="rot" style="margin-top:0">Total gastado</span><span class="num">'+plata(c.gastado)+'</span><span class="otro">'+ng+(ng===1?" gasto":" gastos")+(dt?' · el negocio debe '+plata(dt):' · todo devuelto')+'</span></div><div class="grupo">Lo que se le debe a cada una</div>'+cajaMano(c);
   if(!cargado) h='<div class="vacio">'+esc(sinDatos||"Cargando…")+'</div>';
   else if(!arr.length) h+='<div class="vacio">Todavía no hay gastos. Toque «Anotar gasto» cuando alguna compre algo para el negocio.</div>';
-  else{ h+='<div class="lista" style="margin-top:12px">'; for(const g of arr){ const p=g.tipo==="pago"; h+='<button type="button" class="fila" data-act="abrirg" data-id="'+esc(g.id)+'"><span class="izq"><span class="nom">'+esc(p?"El negocio le devolvió a "+g.para:g.desc)+'</span><span class="don">'+(p?"":"Pagó "+esc(g.quien==="Negocio"?"el negocio":g.quien)+" · ")+esc(diaTxt(g.fecha).toLowerCase())+'</span></span><span class="der"><span class="tag '+(p?"ok":"gris")+'">'+plata(g.valor)+'</span></span></button>'; } h+='</div>'; }
+  else{ h+='<div class="lista" style="margin-top:12px">'; for(const g of arr){ const p=g.tipo==="pago"; h+='<button type="button" class="fila" data-act="abrirg" data-id="'+esc(g.id)+'"><span class="izq"><span class="nom">'+esc(p?"El negocio le devolvió a "+g.para:g.desc)+'</span><span class="don">'+(p?"":"Pagó "+esc(g.quien==="Negocio"?"el negocio":g.quien)+" · ")+esc(diaTxt(g.fecha).toLowerCase())+((g.fotos||[]).length?" · con factura":"")+'</span></span><span class="der"><span class="tag '+(p?"ok":"gris")+'">'+plata(g.valor)+'</span></span></button>'; } h+='</div>'; }
   $("#gastos").innerHTML=h;
 }
 function renderCuentas(){
@@ -743,7 +754,7 @@ function renderCuentas(){
   h+='<div class="grupo">Quién ha recibido plata de clientes</div><div class="caja">'+SOCIAS.map(s=>'<div class="par"><span>'+s+'</span><b>'+plata(c.rec[s])+'</b></div>').join("")+'<div class="par"><span>Sin anotar quién</span><b>'+plata(c.cobrado-c.rec.Tata-c.rec.Francia)+'</b></div></div>';
   $("#cuentas").innerHTML='<div style="display:flex;flex-direction:column;gap:12px">'+h+'</div>';
 }
-function sheetGasto(){ return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Gasto nuevo</h2>'+(sheet.n?'<p class="tag ok" style="align-self:flex-start">'+(sheet.n===1?"Va 1 gasto guardado":"Van "+sheet.n+" gastos guardados")+'</p>':"")+(ia?FOTO("g","Leer foto de la factura")+'<label class="btn" for="foto-l">'+bi('<path d="M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1"/>')+'Leer foto de una lista</label><input type="file" id="foto-l" accept="image/*" hidden><p class="pista">Para una hoja del cuaderno o una factura con varias compras: saca un gasto por renglón.</p>':"")+'<div class="campo"><span class="lab">¿En qué fue?</span><div class="chips">'+CATS.map(c=>'<button type="button" class="chip" data-act="cat" data-v="'+c+'">'+c+'</button>').join("")+'</div></div><div class="campo"><label for="g-desc">¿Qué compraron? (si quiere dar más detalle)</label><input type="text" id="g-desc" placeholder="Ej: 10 pollos, cajas, domicilio a Pereira" autocomplete="off">'+MIC("g-desc")+'</div><div class="campo"><label for="g-valor">¿Cuánto costó?</label><input type="text" inputmode="numeric" id="g-valor" placeholder="Ej: 85"><p class="pista" id="g-pista">Puede escribir 85 para $85.000</p></div><div class="campo"><span class="lab">¿Quién pagó? (obligatorio)</span>'+segQuien("gq",sheet.q||"",[...SOCIAS,"Negocio"])+'</div><div class="campo"><label for="g-fecha">Día</label><input type="date" id="g-fecha" value="'+(sheet.fecha||hoyISO())+'"></div><button type="button" class="btn lleno" data-act="guardargasto">Guardar gasto</button><button type="button" class="btn" data-act="guardargasto" data-v="otro">Guardar y anotar otro</button>'; }
+function sheetGasto(){ return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Gasto nuevo</h2>'+(sheet.n?'<p class="tag ok" style="align-self:flex-start">'+(sheet.n===1?"Va 1 gasto guardado":"Van "+sheet.n+" gastos guardados")+'</p>':"")+(ia?FOTO("g","Leer foto de la factura")+'<label class="btn" for="foto-l">'+bi('<path d="M9 6h11 M9 12h11 M9 18h11 M4 6h1 M4 12h1 M4 18h1"/>')+'Leer foto de una lista</label><input type="file" id="foto-l" accept="image/*" hidden><p class="pista">Para una hoja del cuaderno o una factura con varias compras: saca un gasto por renglón.</p>':"")+'<div class="campo"><span class="lab">¿En qué fue?</span><div class="chips">'+CATS.map(c=>'<button type="button" class="chip" data-act="cat" data-v="'+c+'">'+c+'</button>').join("")+'</div></div><div class="campo"><label for="g-desc">¿Qué compraron? (si quiere dar más detalle)</label><input type="text" id="g-desc" placeholder="Ej: 10 pollos, cajas, domicilio a Pereira" autocomplete="off">'+MIC("g-desc")+'</div><div class="campo"><label for="g-valor">¿Cuánto costó?</label><input type="text" inputmode="numeric" id="g-valor" placeholder="Ej: 85"><p class="pista" id="g-pista">Puede escribir 85 para $85.000</p></div><div class="campo"><span class="lab">¿Quién pagó? (obligatorio)</span>'+segQuien("gq",sheet.q||"",[...SOCIAS,"Negocio"])+'</div><div class="campo"><label for="g-fecha">Día</label><input type="date" id="g-fecha" value="'+(sheet.fecha||hoyISO())+'"></div><div class="campo"><span class="lab">Foto de la factura (si la tiene)</span><div class="facts" id="g-fotos"></div>'+ADJ("Agregar foto de la factura")+'</div><button type="button" class="btn lleno" data-act="guardargasto">Guardar gasto</button><button type="button" class="btn" data-act="guardargasto" data-v="otro">Guardar y anotar otro</button>'; }
 const catDe=d=>{ const t=norm(d); return /pollo/.test(t)?"Pollo":/carne|pernil|res|lomo|cerdo/.test(t)?"Carne":/verdura|zanahoria|habichuela|cebolla|papa|tomate/.test(t)?"Verduras":/bandeja|desechable|empaque|caja|bolsa|aluminio/.test(t)?"Empaques":/\bgas\b|pipa/.test(t)?"Gas":/domicilio|transporte|taxi|flete/.test(t)?"Domicilio":"Otros"; };
 function sheetLista(){ const it=sheet.items, tot=it.reduce((a,x)=>a+leePlata(String(x.valor||"")),0);
   return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Revise los gastos de la foto</h2><p class="aviso">La app puede leer mal un número o una palabra. Mire cada renglón, corrija lo que no esté bien y quite lo que sobre.</p><div class="campo"><span class="lab">¿Quién pagó todos estos? (obligatorio)</span>'+segQuien("lq",sheet.q||"",[...SOCIAS,"Negocio"])+'</div>'+
@@ -771,8 +782,53 @@ function festejo(t,sub){
   const fin=()=>{ d.classList.add("fuera"); setTimeout(()=>d.remove(),300); };
   d.addEventListener("click",fin); document.body.appendChild(d); setTimeout(fin,1900);
 }
-function sheetGastoDet(g){ const p=g.tipo==="pago"; return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p?"El negocio le devolvió a "+g.para:g.desc)+'</h2><div class="caja"><div class="par grande"><span>Valor</span><b>'+plata(g.valor)+'</b></div>'+(p?"":'<p><b>Pagó:</b> '+esc(g.quien==="Negocio"?"El negocio":g.quien)+'</p>')+'<p><b>Día:</b> '+esc(diaTxt(g.fecha))+'</p></div><button type="button" class="btn rojo" data-act="borrarg">'+(sheet.borrar?"¿Segura? Toque otra vez para borrar":"Borrar")+'</button>'; }
+function sheetGastoDet(g){ const p=g.tipo==="pago"; return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p?"El negocio le devolvió a "+g.para:g.desc)+'</h2><div class="caja"><div class="par grande"><span>Valor</span><b>'+plata(g.valor)+'</b></div>'+(p?"":'<p><b>Pagó:</b> '+esc(g.quien==="Negocio"?"El negocio":g.quien)+'</p>')+'<p><b>Día:</b> '+esc(diaTxt(g.fecha))+'</p></div>'+(p?"":'<div class="campo"><span class="lab">'+((g.fotos||[]).length?"Factura (toque la foto para verla grande)":"Todavía no tiene factura")+'</span><div class="facts">'+(g.fotos||[]).map(f=>miniF(f)).join("")+'</div>'+ADJ((g.fotos||[]).length?"Agregar otra foto":"Agregar foto de la factura")+'</div>')+'<button type="button" class="btn rojo" data-act="borrarg">'+(sheet.borrar?"¿Segura? Toque otra vez para borrar":"Borrar")+'</button>'; }
 function sheetSaldar(){ const s=sheet.s, c=cuentas(); return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>El negocio le devuelve a '+esc(s)+' '+plata(c.debe[s])+'</h2><p>Al guardar, el negocio queda al día con '+esc(s)+'.</p><button type="button" class="btn lleno" data-act="saldarok">Sí, ya se le devolvió</button>'; }
+
+/* ---------- Fotos de facturas: se guardan aparte y solo se traen al abrir el gasto ---------- */
+const fotosC=new Map(); let subiendo=false;
+const ADJ=t=>'<label class="btn" for="foto-adj">'+bi('<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')+t+'</label><input type="file" id="foto-adj" accept="image/*" hidden>';
+const miniF=f=>'<button type="button" class="fact" data-act="verfoto" data-v="'+esc(f)+'" aria-label="Ver la factura grande"><span>Cargando…</span></button>';
+const esFoto=d=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d||"");
+async function traeFoto(f){ if(!fotosC.has(f)){ const d=await rpc("pollo_foto_ver",{p_id:f}); if(!esFoto(d)) throw new Error("sin foto"); fotosC.set(f,d); } return fotosC.get(f); }
+function pintaFotos(){
+  const c=$("#g-fotos"); if(c&&sheet&&sheet.tipo==="gasto") c.innerHTML=(sheet.fotos||[]).map(miniF).join("");
+  for(const b of document.querySelectorAll("#sheet .fact")){ if(b.querySelector("img")) continue;
+    traeFoto(b.dataset.v).then(d=>{ const i=new Image(); i.alt="Foto de la factura"; i.src=d; b.replaceChildren(i); }).catch(()=>{ b.firstChild.textContent="No se pudo ver"; }); }
+}
+function achica(file){ return new Promise((ok,no)=>{ const u=URL.createObjectURL(file), i=new Image();
+  i.onload=()=>{ try{ const k=Math.min(1,1500/Math.max(i.naturalWidth,i.naturalHeight)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(i.naturalWidth*k)); c.height=Math.max(1,Math.round(i.naturalHeight*k)); const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(i,0,0,c.width,c.height); let q=.72,d=c.toDataURL("image/jpeg",q); while(d.length>900000&&q>.3){ q-=.12; d=c.toDataURL("image/jpeg",q); } esFoto(d)?ok(d):no(new Error("foto")); }catch(e){ no(e); } finally{ URL.revokeObjectURL(u); } };
+  i.onerror=()=>{ URL.revokeObjectURL(u); no(new Error("foto")); }; i.src=u; }); }
+function verFoto(f){
+  const d=fotosC.get(f); if(!d) return; const sh=sheet, v=document.createElement("div"); v.id="verf"; v.setAttribute("role","dialog"); v.setAttribute("aria-label","Factura");
+  v.innerHTML='<div class="verb"><button type="button" class="btn" data-k="c">Volver</button><button type="button" class="btn rojo" data-k="q">Quitar foto</button></div><div class="verc"><img alt="Factura"></div>';
+  v.querySelector("img").src=d; document.body.append(v); v.querySelector("[data-k=c]").focus();
+  v.onclick=async ev=>{ const b=ev.target.closest("[data-k]"); if(!b) return;
+    if(b.dataset.k==="c") return v.remove();
+    if(!b.dataset.s){ b.dataset.s=1; b.textContent="¿Segura? Toque otra vez"; return; }
+    v.remove();
+    if(sh.tipo==="gasto"){ sh.fotos=(sh.fotos||[]).filter(x=>x!==f); pintaFotos(); }
+    else if(sh.tipo==="gdet"){ const an=(gastos.get(sh.id).fotos||[]).slice(); guardar(()=>db.doc("gastos/"+sh.id).update({fotos:an.filter(x=>x!==f)}),"Foto quitada",()=>db.doc("gastos/"+sh.id).update({fotos:an})); }
+  };
+}
+/* cargar de una vez un archivo de facturas ya preparado (se abre con #cargar al final del enlace) */
+function sheetCargar(){ return '<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>Cargar facturas</h2><p>Escoja el archivo «facturas-para-cargar.json». Cada foto queda en su gasto.</p><label class="btn lleno" for="carga-f">Escoger archivo</label><input type="file" id="carga-f" accept=".json,application/json" hidden><p id="carga-e" role="status"></p>'; }
+async function cargaFacturas(file){
+  const e=t=>{ const x=$("#carga-e"); if(x) x.textContent=t; }; if(subiendo) return; subiendo=true;
+  try{
+    const j=JSON.parse(await file.text()); if(!j||!Array.isArray(j.fotos)) throw new Error("archivo");
+    let n=0, sin=0;
+    for(const x of j.fotos){
+      e("Guardando "+(n+sin+1)+" de "+j.fotos.length+"…");
+      const g=gastos.get(x.gasto); if(!g||!esFoto(x.datos)){ sin++; continue; }
+      await rpc("pollo_foto_guardar",{p_id:x.id,p_datos:x.datos});
+      const ya=gastos.get(x.gasto).fotos||[]; if(!ya.includes(x.id)) await db.doc("gastos/"+x.gasto).update({fotos:[...ya,x.id]});
+      n++;
+    }
+    e("Listo: "+n+" fotos guardadas."+(sin?" "+sin+" no tenían su gasto en la lista.":""));
+  }catch(x){ e("No se pudo terminar. Revise el internet y escoja el archivo otra vez; lo que ya quedó no se repite."); }
+  finally{ subiendo=false; }
+}
 
 /* ---------- Leer fotos con ayuda de Claude ---------- */
 const FOTO=(k,t)=>'<label class="btn" for="foto-'+k+'">'+bi('<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')+t+'</label><input type="file" id="foto-'+k+'" accept="image/*" hidden><p class="pista" id="foto-est">La app llena los datos sola; usted solo revisa y guarda.</p>';
@@ -813,8 +869,9 @@ function renderSheet(){
   else if(sheet.tipo==="lista") h=sheetLista();
   else if(sheet.tipo==="gdet"){ if(!g){ sheet=null; el.hidden=true; return; } h=sheetGastoDet(g); }
   else if(sheet.tipo==="saldar") h=sheetSaldar();
+  else if(sheet.tipo==="cargar") h=sheetCargar();
   else if(sheet.tipo==="zona") h=sheetZona(sheet.z);
-  $("#sheet-in").innerHTML=h; el.classList.toggle("pop",sheet.tipo==="msj"); el.hidden=false;
+  $("#sheet-in").innerHTML=h; el.classList.toggle("pop",sheet.tipo==="msj"); el.hidden=false; pintaFotos();
   if(sheet.tipo==="form") pistaTotal();
 }
 function abrir(s){ sheet=s; renderSheet(); $("#sheet").scrollTop=0; }
@@ -852,6 +909,7 @@ document.addEventListener("click",async ev=>{
   else if(a==="zonad") abrir({tipo:"zona",z:v});
   else if(a==="zona"){ sheet=null; renderSheet(); filtro="todos"; fDeben=fRev=false; fProd=""; fCiudad=v; fDia=""; busca=""; $("#busca").value=""; vista="pedidos"; render(); window.scrollTo(0,0); }
   else if(a==="abrir") abrir({tipo:"det",id:b.dataset.id,vo:true,ori:sheet});
+  else if(a==="verfoto") verFoto(v);
   else if(a==="abrirg") abrir({tipo:"gdet",id:b.dataset.id});
   else if(a==="cerrar"||(a==="volver"&&sheet.vo)){ sheet=sheet&&sheet.vo?sheet.ori:null; renderSheet(); }
   else if(a==="volver") abrir({tipo:"det",id:sheet.id});
@@ -900,7 +958,12 @@ document.addEventListener("click",async ev=>{
   else if(a==="guardargasto"){
     const desc=$("#g-desc").value.trim()||sheet.cat||"", valor=leePlata($("#g-valor").value), q=quien("gq");
     if(!desc) return toast("Escriba qué compraron"); if(!valor) return toast("Escriba cuánto costó"); if(!q) return faltaQuien("gq");
-    if(await guardar(()=>db.collection("gastos").doc().set({tipo:"gasto",cat:sheet.cat||catDe(desc),desc,valor,quien:q,fecha:$("#g-fecha").value||hoyISO(),creado:Date.now()}),"Gasto guardado")){ if(v==="otro"){ abrir({tipo:"gasto",q,fecha:$("#g-fecha").value||hoyISO(),n:(sheet.n||0)+1}); } else { sheet=null; renderSheet(); } }
+    if(subiendo) return toast("Espere un momento, se está guardando");
+    const fs=sheet.fotos||[], dg={tipo:"gasto",cat:sheet.cat||catDe(desc),desc,valor,quien:q,fecha:$("#g-fecha").value||hoyISO(),creado:Date.now()};
+    if(fs.length){ dg.fotos=fs.slice(); toast("Guardando la factura…"); }
+    subiendo=true; let bien=false;
+    try{ bien=await guardar(async()=>{ for(const f of fs) await rpc("pollo_foto_guardar",{p_id:f,p_datos:fotosC.get(f)}); await db.collection("gastos").doc().set(dg); },"Gasto guardado"); } finally{ subiendo=false; }
+    if(bien){ if(v==="otro"){ abrir({tipo:"gasto",q,fecha:$("#g-fecha").value||hoyISO(),n:(sheet.n||0)+1}); } else { sheet=null; renderSheet(); } }
   }
   else if(a==="lquita"){ leeLista(); sheet.items.splice(Number(v),1); renderSheet(); }
   else if(a==="lguardar"){
@@ -914,6 +977,19 @@ document.addEventListener("click",async ev=>{
     const s=sheet.s, val=cuentas().debe[s]; if(!val){ sheet=null; renderSheet(); return; }
     if(await guardar(()=>db.collection("gastos").doc().set({tipo:"pago",para:s,valor:val,fecha:hoyISO(),creado:Date.now()}),"Guardado")){ sheet=null; renderSheet(); }
   }
+});
+document.addEventListener("change",async ev=>{
+  const t=ev.target;
+  if(t.id==="foto-adj"){
+    const fl=[...t.files]; t.value=""; const sh=sheet; if(!fl.length||!sh) return;
+    for(const f of fl){
+      let d; try{ d=await achica(f); }catch(e){ toast("No se pudo abrir esa foto. Intente con otra."); continue; }
+      const id="f"+idNuevo(); fotosC.set(id,d);
+      if(sh.tipo==="gasto"){ sh.fotos=[...(sh.fotos||[]),id]; if(sheet===sh) pintaFotos(); }
+      else if(sh.tipo==="gdet"){ toast("Guardando la factura…"); await guardar(async()=>{ await rpc("pollo_foto_guardar",{p_id:id,p_datos:d}); const g=gastos.get(sh.id); await db.doc("gastos/"+sh.id).update({fotos:[...(g.fotos||[]),id]}); },"Factura guardada"); }
+    }
+  }
+  else if(t.id==="carga-f"&&t.files[0]) cargaFacturas(t.files[0]);
 });
 document.addEventListener("input",ev=>{
   const t=ev.target;
@@ -1008,6 +1084,7 @@ function refresca(){ if(!clave||pidiendo||!base.listo||document.visibilityState!
     catch(e){ if(e.clave) await olvidaClave(); else await new Promise(r=>setTimeout(r,4000)); }
   }
   setInterval(refresca,20000);
+  if(location.hash==="#cargar"){ history.replaceState(null,"",location.pathname); vista="gastos"; render(); abrir({tipo:"cargar"}); }
   document.addEventListener("visibilitychange",refresca); window.addEventListener("online",refresca); window.addEventListener("focus",refresca);
 })();
 if("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
