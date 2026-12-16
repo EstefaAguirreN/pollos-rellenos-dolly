@@ -422,7 +422,7 @@ header.top h1{display:flex;align-items:center;gap:8px;font-size:22px;line-height
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SOCIAS=["Tata","Francia"], PRECIO=130000, MEDIO=70000;
+const CANALES=["WhatsApp","Referido","Facebook","Otro"], SOCIAS=["Tata","Francia"], PRECIO=130000, MEDIO=70000;
 const CIUDADES=["Manizales","Villamaría","Chinchiná","Pereira","Dosquebradas","Santa Rosa","Neira","Armenia","Medellín"];
 let db=null, pedidos=new Map(), gastos=new Map(), cargado=false, sinDatos="";
 let masF=false, fDeben=false, fRev=false, fProd="", abierto="", vista="inicio", filtro="todos", busca="", fDia="", fCiudad="", sheet=null, form=null, soy="", ia=null;
@@ -621,7 +621,7 @@ function sheetDetalle(p){
   const pg=pagado(p), s=saldo(p), tel=String(p.tel||"").replace(/\D/g,"");
   let h='<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p.nombre)+'</h2><div class="tags g">'+tagsDe(p)+'</div>'+(ingreso(p)?'<small class="ing">'+ingreso(p)+'</small>':"");
   if(dudoso(p)) h+=avisoC(p);
-  h+='<div class="caja"><p class="grande prs">'+cosasH(p)+'</p>'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<p><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+((p.ciudad||p.dir)?'<p><b>Destino:</b> '+esc(donde(p))+'</p>':"")+(p.tel?'<p><b>Teléfono:</b> '+esc(p.tel)+'</p>':"")+(!dudoso(p)&&p.notas?'<p><b>Nota:</b> '+esc(p.notas)+'</p>':"")+'</div>';
+  h+='<div class="caja"><p class="grande prs">'+cosasH(p)+'</p>'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<p><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+((p.ciudad||p.dir)?'<p><b>Destino:</b> '+esc(donde(p))+'</p>':"")+(p.tel?'<p><b>Teléfono:</b> '+esc(p.tel)+'</p>':"")+(p.canal?'<p><b>Llegó por:</b> '+esc(p.canal)+'</p>':"")+(!dudoso(p)&&p.notas?'<p><b>Nota:</b> '+esc(p.notas)+'</p>':"")+'</div>';
   h+='<button type="button" class="btn '+(p.entregado?"okl":"ok")+'" data-act="entregar">'+(p.entregado?BI.check+"Deshacer entrega":IC("caja")+"Marcar entregado")+'</button>';
   h+='<div class="caja"><div class="par"><span>Valor del pedido</span><b>'+(p.total?plata(p.total):"Sin precio")+'</b></div><div class="par"><span>Ha pagado</span><b>'+plata(pg)+'</b></div>'+(p.total?'<div class="par grande"><span>'+(s?"Falta pagar":"Está al día")+'</span><b>'+(s?plata(s):"Pagado")+'</b></div>':"");
   (p.abonos||[]).forEach((a,i)=>{ h+='<div class="abono"><span>'+plata(a.v)+(a.q?" · recibió "+esc(a.q):" · ¿quién recibió?")+'</span><span style="display:flex;gap:6px;flex-wrap:wrap">'+(a.q?"":SOCIAS.map(q=>'<button type="button" class="btn chico" data-act="abq" data-i="'+i+'" data-v="'+q+'">'+q+'</button>').join(""))+'<button type="button" class="btn chico rojo" data-act="abx" data-i="'+i+'">'+(sheet.quitar===i?"¿Seguro? Sí":"Quitar")+'</button></span></div>'; });
@@ -760,6 +760,7 @@ function sheetForm(p){
   '<div class="campo"><label for="f-total">Valor del pedido</label><input type="text" inputmode="numeric" id="f-total" value="'+(p.total?p.total:"")+'" placeholder="Ej: 130"><p class="pista" id="f-pista"></p></div>'+
   (n?'<div class="caja"><div class="campo"><label for="f-abono">¿Dejó abono? ¿Cuánto?</label><input type="text" inputmode="numeric" id="f-abono" placeholder="Si no abonó, déjalo vacío"></div><div class="campo"><span class="lab">¿Quién lo recibió?</span>'+segQuien("fq",soy)+'</div></div>':"")+
   '<div class="campo"><label for="f-notas">Notas</label><input type="text" id="f-notas" value="'+esc(p.notas)+'" autocomplete="off"></div>'+
+  '<div class="campo"><span class="lab">¿Por dónde llegó el pedido?</span>'+segQuien("fc",p.canal||"",CANALES)+'</div>'+
   '<button type="button" class="btn lleno" data-act="guardarpedido">Guardar pedido</button>';
 }
 function pistaTotal(){ const e=$("#f-total"); if(!e) return; const v=leePlata(e.value); $("#f-pista").textContent=v?"Precio: "+plata(v):((form.q.lomo||form.q.mlomo)?"El lomo no tiene precio fijo: escríbalo.":"Escriba el precio. Puede poner 130 para $130.000"); }
@@ -821,7 +822,17 @@ function renderTablero(){
   }
   if(zs.length){ const mx2=Math.max(...zs.map(z=>z[1].n));
     h+='<div class="grupo">Pedidos por ciudad <small>Toque una para ver su resumen</small></div><div class="lista">'+zs.map(([z,o])=>'<button type="button" class="fila zrow" data-act="zonad" data-v="'+esc(z||"-")+'"><span class="izq"><span class="zt"><span class="nom">'+esc(z||"Sin destino")+'</span><b>'+o.n+'</b></span><span class="barra"><i style="width:'+Math.max(6,Math.round(o.n/mx2*100))+'%"></i></span><span class="que">'+esc(cosas(o.t))+'</span></span><span class="chev">'+IC("abajo")+'</span></button>').join("")+'</div>'; }
+  h+=porCanal();
   el.innerHTML='<div style="display:flex;flex-direction:column;gap:12px">'+h+'</div>';
+}
+/* por dónde llegan los pedidos: cuenta todos los que tienen el dato, entregados o no */
+function porCanal(){
+  const m=new Map(CANALES.map(c=>[c,{n:0,v:0}])); let con=0;
+  for(const p of pedidos.values()){ if(!p.canal) continue; const o=m.get(p.canal)||m.get("Otro"); o.n++; o.v+=p.total||0; con++; }
+  const sin=pedidos.size-con, cab='<div class="grupo">Por dónde llegan los pedidos'+(con?' <small>'+con+(con===1?" pedido":" pedidos")+'</small>':"")+'</div>';
+  if(!con) return cab+'<div class="vacio">Aquí se verá si llegan más por WhatsApp, referidos o Facebook, a medida que anoten pedidos nuevos.</div>';
+  const l=[...m].filter(x=>x[1].n).sort((a,b)=>b[1].n-a[1].n);
+  return cab+'<div class="lista">'+l.map(([c,o])=>'<div class="fila zrow"><span class="izq"><span class="zt"><span class="nom">'+c+'</span><b>'+o.n+'</b></span><span class="barra"><i style="width:'+Math.round(o.n/con*100)+'%"></i></span><span class="que">'+Math.round(o.n/con*100)+'% de los pedidos · '+plata(o.v)+' en ventas</span></span></div>').join("")+'</div>'+(sin?'<p class="pista">'+(sin===1?"Hay 1 pedido que no tiene":"Hay "+sin+" pedidos que no tienen")+' este dato y no se '+(sin===1?"cuenta":"cuentan")+' aquí.</p>':"");
 }
 
 /* ---------- Tablero de una zona ---------- */
@@ -1069,7 +1080,8 @@ document.addEventListener("click",async ev=>{
     let ciudad=$("#f-ciu").value; if(ciudad==="+") ciudad=$("#f-ciu2").value.trim();
     if($("#f-fecha").value&&!fechaBien($("#f-fecha").value)) return toast("No se entiende el día de entrega. Escríbalo así: 17/12/2026");
     const tomo=quien("ft"); if(!sheet.id&&!tomo) return faltaQuien("ft","Falta marcar quién tomó el pedido");
-    const d={nombre,ciudad,barrio:$("#f-barrio").value.trim(),dir:$("#f-dir").value.trim(),tel:$("#f-tel").value.trim(),...form.q,detalle:$("#f-detalle").value.trim(),fecha:$("#f-fecha").value,hora:$("#f-hora").value.trim(),total:leePlata($("#f-total").value),notas:$("#f-notas").value.trim(),...(tomo?{tomo}:{})};
+    const canal=quien("fc"); if(!sheet.id&&!canal) return faltaQuien("fc","Falta marcar por dónde llegó el pedido");
+    const d={nombre,ciudad,barrio:$("#f-barrio").value.trim(),dir:$("#f-dir").value.trim(),tel:$("#f-tel").value.trim(),...form.q,detalle:$("#f-detalle").value.trim(),fecha:$("#f-fecha").value,hora:$("#f-hora").value.trim(),total:leePlata($("#f-total").value),notas:$("#f-notas").value.trim(),...(tomo?{tomo}:{}),...(canal?{canal}:{})};
     if(sheet.id){ const id=sheet.id; if(await guardar(()=>db.doc("pedidos/"+id).update(d),"Pedido guardado")){ if(sheet&&sheet.vo){ sheet=sheet.ori; renderSheet(); } else abrir({tipo:"det",id}); } }
     else{
       const ab=leePlata($("#f-abono").value), q=quien("fq");
