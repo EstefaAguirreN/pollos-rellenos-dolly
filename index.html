@@ -138,6 +138,7 @@ h2{font-size:26px;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .btn.rojo{border-color:var(--bad);color:var(--bad)}
 .btn.chico{width:auto;padding:8px 14px;font-size:17px;border-radius:10px}
 .pega{display:flex;flex-direction:column;gap:10px}.pega .pista{margin:0}.pega textarea{resize:vertical}#f-leido{display:flex;flex-direction:column;gap:6px}#f-leido[hidden]{display:none}#f-leido .par b{text-align:right;min-width:0;overflow-wrap:anywhere}#f-leido p{margin:0}.nofue{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px}
+.ing{font-size:14px;font-weight:400;color:var(--soft);align-self:center;white-space:nowrap}h2~.ing{align-self:flex-start}
 .aviso small{font-size:16px}
 .aviso{background:var(--warn-bg);color:var(--warn);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -495,10 +496,12 @@ function waBloque(p){
     wa("Solo abrir el chat","Hola "+quien)+'</div>';
 }
 function sheetMsj(p){ return '<h2>¿Qué mensaje quiere enviarle a '+esc(quienDe(p)||p.nombre)+'?</h2>'+waBloque(p)+'<button type="button" class="btn gris" data-act="cerrar">Cancelar</button>'; }
+/* cuándo se anotó el pedido; los que vinieron del cuaderno no tienen ese dato */
+const ingreso=p=>p.creado?"Anotado el "+new Date(p.creado).toLocaleDateString("es-CO",{day:"numeric",month:"short"}):p.origen==="cuaderno"?"Del cuaderno":"";
 const avisoC=p=>'<div class="aviso"><b>Falta confirmar este pedido</b><span>'+esc(p.notas||"Revise los datos con el cliente.")+'</span><button type="button" class="btn lleno" data-act="revisado" data-id="'+esc(p.id)+'">'+BI.check+'Confirmar pedido</button><small>Si hay que corregir algo, toque «Editar» primero.</small></div>';
 function filaP(p,don){
   const q=cq(p), t=(TIPOS.find(t=>q[t[0]])||["pollo"])[0], id=esc(p.id), ab=abierto===p.id, pg=pagado(p), s=saldo(p);
-  let h='<div class="ped'+(ab?" abierta":"")+(p.entregado?" entregada":"")+'"><button type="button" class="pedb" data-act="desp" data-id="'+id+'" aria-expanded="'+ab+'"><span class="ava ava-'+t.replace(/^m/,"")+'">'+IC(t)+'</span><span class="izq"><span class="nom">'+esc(p.nombre)+'</span>'+(don?'<span class="don">'+IC("zona")+'<span>'+esc(don)+'</span></span>':"")+'<span class="que">'+esc(cosas(p))+(p.hora?" · "+esc(p.hora):"")+'</span></span><span class="chev">'+IC("abajo")+'</span><span class="tags">'+tagsDe(p)+'</span></button>';
+  let h='<div class="ped'+(ab?" abierta":"")+(p.entregado?" entregada":"")+'"><button type="button" class="pedb" data-act="desp" data-id="'+id+'" aria-expanded="'+ab+'"><span class="ava ava-'+t.replace(/^m/,"")+'">'+IC(t)+'</span><span class="izq"><span class="nom">'+esc(p.nombre)+'</span>'+(don?'<span class="don">'+IC("zona")+'<span>'+esc(don)+'</span></span>':"")+'<span class="que">'+esc(cosas(p))+(p.hora?" · "+esc(p.hora):"")+'</span></span><span class="chev">'+IC("abajo")+'</span><span class="tags">'+tagsDe(p)+(ingreso(p)?'<small class="ing">'+ingreso(p)+'</small>':"")+'</span></button>';
   if(ab){
     h+='<div class="pedx">'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<div class="par"><span>Valor del pedido</span><b>'+(p.total?plata(p.total):"Sin precio")+'</b></div><div class="par"><span>Ha pagado</span><b>'+plata(pg)+'</b></div>'+(p.total?'<div class="par falta'+(s?"":" al")+'"><span>'+(s?"Falta pagar":"Está al día")+'</span><b>'+(s?plata(s):"Pagado")+'</b></div>':"")+
       '<p class="cuando"><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+
@@ -608,7 +611,7 @@ const quien=name=>document.querySelector('input[name="'+name+'"]:checked')?.valu
 
 function sheetDetalle(p){
   const pg=pagado(p), s=saldo(p), tel=String(p.tel||"").replace(/\D/g,"");
-  let h='<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p.nombre)+'</h2><div class="tags g">'+tagsDe(p)+'</div>';
+  let h='<button type="button" class="cerrar" data-act="cerrar">Volver</button><h2>'+esc(p.nombre)+'</h2><div class="tags g">'+tagsDe(p)+'</div>'+(ingreso(p)?'<small class="ing">'+ingreso(p)+'</small>':"");
   if(dudoso(p)) h+=avisoC(p);
   h+='<div class="caja"><p class="grande prs">'+cosasH(p)+'</p>'+(p.detalle?'<p>'+esc(p.detalle)+'</p>':"")+'<p><b>Entrega:</b> '+esc(diaTxt(p.fecha))+(p.hora?", "+esc(p.hora):"")+'</p>'+((p.ciudad||p.dir)?'<p><b>Destino:</b> '+esc(donde(p))+'</p>':"")+(p.tel?'<p><b>Teléfono:</b> '+esc(p.tel)+'</p>':"")+(!dudoso(p)&&p.notas?'<p><b>Nota:</b> '+esc(p.notas)+'</p>':"")+'</div>';
   h+='<button type="button" class="btn '+(p.entregado?"okl":"ok")+'" data-act="entregar">'+(p.entregado?BI.check+"Deshacer entrega":IC("caja")+"Marcar entregado")+'</button>';
