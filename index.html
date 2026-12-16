@@ -433,6 +433,14 @@ const cant=n=>n===0.5?"½":(n%1?Math.floor(n)+"½":String(n));
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 const hoyISO=()=>iso(new Date());
+/* en algunos celulares la fecha llega como 17/12/2026: se pasa siempre a 2026-12-17; si no se entiende, queda vacía */
+function fechaBien(v){
+  const t=String(v||"").trim(); let m, a, b, y;
+  if(m=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:T.*)?$/)){ y=+m[1]; b=+m[2]; a=+m[3]; }
+  else if(m=t.match(/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{4}|\d{2})$/)){ a=+m[1]; b=+m[2]; y=+m[3]; if(y<100) y+=2000; if(b>12&&a<=12){ const z=a; a=b; b=z; } }
+  else return "";
+  const d=new Date(y,b-1,a); return d.getFullYear()===y&&d.getMonth()===b-1&&d.getDate()===a?iso(d):"";
+}
 function diaTxt(f){
   if(!f) return "Sin fecha";
   const h=hoyISO(), m=new Date(); m.setDate(m.getDate()+1);
@@ -497,7 +505,7 @@ function waBloque(p){
 }
 function sheetMsj(p){ return '<h2>¿Qué mensaje quiere enviarle a '+esc(quienDe(p)||p.nombre)+'?</h2>'+waBloque(p)+'<button type="button" class="btn gris" data-act="cerrar">Cancelar</button>'; }
 /* cuándo se anotó el pedido; los que vinieron del cuaderno no tienen ese dato */
-const ingreso=p=>p.creado?"Anotado el "+new Date(p.creado).toLocaleDateString("es-CO",{day:"numeric",month:"short"}):p.origen==="cuaderno"?"Del cuaderno":"";
+const ingreso=p=>p.tomo?"Lo tomó "+esc(p.tomo)+(p.creado?" el "+new Date(p.creado).toLocaleDateString("es-CO",{day:"numeric",month:"short"}):""):p.creado?"Anotado el "+new Date(p.creado).toLocaleDateString("es-CO",{day:"numeric",month:"short"}):p.origen==="cuaderno"?"Del cuaderno":"";
 const avisoC=p=>'<div class="aviso"><b>Falta confirmar este pedido</b><span>'+esc(p.notas||"Revise los datos con el cliente.")+'</span><button type="button" class="btn lleno" data-act="revisado" data-id="'+esc(p.id)+'">'+BI.check+'Confirmar pedido</button><small>Si hay que corregir algo, toque «Editar» primero.</small></div>';
 function filaP(p,don){
   const q=cq(p), t=(TIPOS.find(t=>q[t[0]])||["pollo"])[0], id=esc(p.id), ab=abierto===p.id, pg=pagado(p), s=saldo(p);
@@ -605,7 +613,7 @@ function renderPedidos(){
 
 /* los datos viejos dicen "France"; al leerlos se muestran como Francia */
 const NF=x=>x==="Fran"+"ce"?"Francia":x;
-function arregla(o){ if(o.quien) o.quien=NF(o.quien); if(o.para) o.para=NF(o.para); if(Array.isArray(o.abonos)) o.abonos=o.abonos.map(a=>a&&NF(a.q)!==a.q?{...a,q:NF(a.q)}:a); return o; }
+function arregla(o){ if(o.quien) o.quien=NF(o.quien); if(o.para) o.para=NF(o.para); if(o.tomo) o.tomo=NF(o.tomo); if(Array.isArray(o.abonos)) o.abonos=o.abonos.map(a=>a&&NF(a.q)!==a.q?{...a,q:NF(a.q)}:a); return o; }
 function segQuien(name,sel,ops=SOCIAS){ return '<div class="seg">'+ops.map(s=>'<label><input type="radio" name="'+name+'" id="'+name+'-'+s+'" value="'+s+'"'+(sel===s?" checked":"")+'><span>'+(s==="Negocio"?"Plata del negocio":s)+'</span></label>').join("")+'</div>'; }
 const quien=name=>document.querySelector('input[name="'+name+'"]:checked')?.value||"";
 
@@ -743,6 +751,7 @@ function sheetForm(p){
   '<div class="campo"><label for="f-nombre">Nombre del cliente</label><input type="text" id="f-nombre" value="'+esc(p.nombre)+'" autocomplete="off"></div>'+
   '<div class="caja"><span class="lab">¿Qué pidió?</span>'+paso("pollo","Pollo entero")+paso("mpollo","Medio pollo")+paso("rollo","Rollo entero")+paso("mrollo","Medio rollo")+paso("lomo","Lomo entero")+paso("mlomo","Medio lomo")+'</div>'+
   '<div class="campo"><label for="f-detalle">Detalles (sin pimentón, con verduras, ensalada…)</label><input type="text" id="f-detalle" value="'+esc(p.detalle)+'" autocomplete="off"></div>'+
+  '<div class="campo"><span class="lab">¿Quién tomó el pedido?</span>'+segQuien("ft",n?soy:p.tomo||"")+'</div>'+
   '<div class="dos"><div class="campo"><label for="f-fecha">Día de entrega</label><input type="date" id="f-fecha" value="'+esc(p.fecha)+'"></div><div class="campo"><label for="f-hora">Hora</label><input type="text" id="f-hora" value="'+esc(p.hora)+'" placeholder="Ej: 11 am" autocomplete="off"></div></div>'+
   '<div class="campo"><label for="f-ciu">Ciudad o destino</label><select id="f-ciu"><option value="">Sin anotar</option>'+[...new Set([...CIUDADES,...[...pedidos.values()].map(x=>x.ciudad).filter(Boolean)])].map(c=>'<option'+(c===(p.ciudad??(n?"Manizales":""))?" selected":"")+'>'+esc(c)+'</option>').join("")+'<option value="+">Otra…</option></select><input type="text" id="f-ciu2" placeholder="Escriba la ciudad" hidden style="margin-top:8px" autocomplete="off"></div>'+
   '<div class="campo"><label for="f-barrio">Barrio</label><input type="text" id="f-barrio" value="'+esc(barrioDe(p))+'" autocomplete="off"></div>'+
@@ -888,7 +897,7 @@ async function leerLista(file){
   if(!items.length){ est=$("#foto-est"); if(est) est.textContent="No se encontraron gastos en esa foto. Intente con otra más clara."; return; }
   abrir({tipo:"lista",items,q});
 }
-function faltaQuien(n){ const i=document.querySelector('input[name="'+n+'"]'), c=i&&i.closest(".campo"); if(c){ c.classList.add("falta"); c.scrollIntoView({block:"center"}); } toast("Falta marcar quién pagó"); }
+function faltaQuien(n,t){ const i=document.querySelector('input[name="'+n+'"]'), c=i&&i.closest(".campo"); if(c){ c.classList.add("falta"); c.scrollIntoView({block:"center"}); } toast(t||"Falta marcar quién pagó"); }
 /* aviso grande de "quedó hecho": el círculo y el chulo se dibujan y se va solo */
 function festejo(t,sub){
   const d=document.createElement("div"); d.id="listo"; d.setAttribute("role","status");
@@ -1058,7 +1067,9 @@ document.addEventListener("click",async ev=>{
   else if(a==="guardarpedido"){
     const nombre=$("#f-nombre").value.trim(); if(!nombre) return toast("Escriba el nombre del cliente");
     let ciudad=$("#f-ciu").value; if(ciudad==="+") ciudad=$("#f-ciu2").value.trim();
-    const d={nombre,ciudad,barrio:$("#f-barrio").value.trim(),dir:$("#f-dir").value.trim(),tel:$("#f-tel").value.trim(),...form.q,detalle:$("#f-detalle").value.trim(),fecha:$("#f-fecha").value,hora:$("#f-hora").value.trim(),total:leePlata($("#f-total").value),notas:$("#f-notas").value.trim()};
+    if($("#f-fecha").value&&!fechaBien($("#f-fecha").value)) return toast("No se entiende el día de entrega. Escríbalo así: 17/12/2026");
+    const tomo=quien("ft"); if(!sheet.id&&!tomo) return faltaQuien("ft","Falta marcar quién tomó el pedido");
+    const d={nombre,ciudad,barrio:$("#f-barrio").value.trim(),dir:$("#f-dir").value.trim(),tel:$("#f-tel").value.trim(),...form.q,detalle:$("#f-detalle").value.trim(),fecha:$("#f-fecha").value,hora:$("#f-hora").value.trim(),total:leePlata($("#f-total").value),notas:$("#f-notas").value.trim(),...(tomo?{tomo}:{})};
     if(sheet.id){ const id=sheet.id; if(await guardar(()=>db.doc("pedidos/"+id).update(d),"Pedido guardado")){ if(sheet&&sheet.vo){ sheet=sheet.ori; renderSheet(); } else abrir({tipo:"det",id}); } }
     else{
       const ab=leePlata($("#f-abono").value), q=quien("fq");
@@ -1070,16 +1081,16 @@ document.addEventListener("click",async ev=>{
     const desc=$("#g-desc").value.trim()||sheet.cat||"", valor=leePlata($("#g-valor").value), q=quien("gq");
     if(!desc) return toast("Escriba qué compraron"); if(!valor) return toast("Escriba cuánto costó"); if(!q) return faltaQuien("gq");
     if(subiendo) return toast("Espere un momento, se está guardando");
-    const fs=sheet.fotos||[], dg={tipo:"gasto",cat:sheet.cat||catDe(desc),desc,valor,quien:q,fecha:$("#g-fecha").value||hoyISO(),creado:Date.now()};
+    const fs=sheet.fotos||[], dg={tipo:"gasto",cat:sheet.cat||catDe(desc),desc,valor,quien:q,fecha:fechaBien($("#g-fecha").value)||hoyISO(),creado:Date.now()};
     if(fs.length){ dg.fotos=fs.slice(); toast("Guardando la factura…"); }
     subiendo=true; let bien=false;
     try{ bien=await guardar(async()=>{ for(const f of fs) await rpc("pollo_foto_guardar",{p_id:f,p_datos:fotosC.get(f)}); await db.collection("gastos").doc().set(dg); },"Gasto guardado"); } finally{ subiendo=false; }
-    if(bien){ if(v==="otro"){ abrir({tipo:"gasto",q,fecha:$("#g-fecha").value||hoyISO(),n:(sheet.n||0)+1}); } else { sheet=null; renderSheet(); } }
+    if(bien){ if(v==="otro"){ abrir({tipo:"gasto",q,fecha:fechaBien($("#g-fecha").value)||hoyISO(),n:(sheet.n||0)+1}); } else { sheet=null; renderSheet(); } }
   }
   else if(a==="lquita"){ leeLista(); sheet.items.splice(Number(v),1); renderSheet(); }
   else if(a==="lguardar"){
     leeLista(); const q=quien("lq"); if(!q) return faltaQuien("lq");
-    const it=sheet.items.map(x=>({desc:x.desc,valor:leePlata(String(x.valor||"")),fecha:x.fecha||hoyISO()}));
+    const it=sheet.items.map(x=>({desc:x.desc,valor:leePlata(String(x.valor||"")),fecha:fechaBien(x.fecha)||hoyISO()}));
     const mal=it.findIndex(x=>!x.desc||!x.valor); if(mal>=0) return toast("Al renglón "+(mal+1)+" le falta qué compraron o cuánto costó");
     const t0=Date.now();
     if(await guardar(()=>Promise.all(it.map((x,i)=>db.collection("gastos").doc().set({tipo:"gasto",cat:catDe(x.desc),desc:x.desc,valor:x.valor,quien:q,fecha:x.fecha,creado:t0+i}))),it.length===1?"1 gasto guardado":it.length+" gastos guardados")){ sheet=null; renderSheet(); }
@@ -1132,6 +1143,7 @@ async function rpc(fn,args){
 }
 const base={d:{pedidos:new Map(),gastos:new Map()},oyen:{pedidos:[],gastos:[]},listo:false,ver:0,visto:""};
 function avisa(c){ const docs=[...base.d[c]].map(([id,x])=>({id,data:()=>x})); for(const f of base.oyen[c]) f({docs}); }
+const conFecha=x=>x.fecha?{...x,fecha:fechaBien(x.fecha)}:x;
 async function trae(){
   const v=base.ver, j=await rpc("pollo_leer");
   if(v!==base.ver) return;
@@ -1141,6 +1153,7 @@ async function trae(){
   base.listo=true; avisa("pedidos"); avisa("gastos");
 }
 async function escribe(c,id,x,mez){
+  if(x.fecha) x={...x,fecha:fechaBien(x.fecha)};
   const hay=base.d[c].has(id), antes=base.d[c].get(id);
   base.d[c].set(id,mez?Object.assign({},antes,x):x); base.ver++; base.visto=""; avisa(c);
   try{ await rpc("pollo_guardar",{p_col:c,p_id:id,p_datos:x,p_mezclar:!!mez}); }
@@ -1197,8 +1210,8 @@ if("serviceWorker" in navigator) window.addEventListener("load",()=>{ navigator.
   let ok={p:false,g:false};
   const llega=(k,s)=>{ ok[k]=true; if(ok.p&&ok.g){ cargado=true; clearTimeout(reloj); } render(); };
   const falla=()=>{ clearTimeout(reloj); if(!cargado){ sinDatos="No se pudieron cargar los datos. Cierre y vuelva a abrir."; render(); } };
-  db.collection("pedidos").limit(1000).onSnapshot(s=>{ pedidos=new Map(s.docs.map(d=>[d.id,arregla({id:d.id,...d.data()})])); llega("p"); },falla);
-  db.collection("gastos").limit(1000).onSnapshot(s=>{ gastos=new Map(s.docs.map(d=>[d.id,arregla({id:d.id,...d.data()})])); llega("g"); },falla);
+  db.collection("pedidos").limit(1000).onSnapshot(s=>{ pedidos=new Map(s.docs.map(d=>[d.id,arregla(conFecha({id:d.id,...d.data()}))])); llega("p"); },falla);
+  db.collection("gastos").limit(1000).onSnapshot(s=>{ gastos=new Map(s.docs.map(d=>[d.id,arregla(conFecha({id:d.id,...d.data()}))])); llega("g"); },falla);
 })();
 </script>
 
