@@ -879,7 +879,8 @@ function envMsj(arr){
   const varios2=new Set(s.map(k2)).size>1, g=new Map();
   for(const p of s){ const k=k1(p); if(!g.has(k)) g.set(k,[]); g.get(k).push(p); }
   const np=n=>n+(n===1?" pedido":" pedidos");
-  let t="*Pollos Rellenos Dolly*\nPedidos por entregar\n", tot=cero(), cobrar=0;
+  const undia=new Set(s.map(kd)).size===1&&kd(s[0]);
+  let t="*Pollos Rellenos Dolly*\n"+(undia?"Reporte del día: pedidos para "+diaTxt(undia).replace(/^./,c=>c.toLowerCase()):"Pedidos por entregar")+"\n", tot=cero(), cobrar=0;
   for(const [k,ps] of g){
     const c=cero(); for(const p of ps) suma(c,p);
     t+="\n*"+(porC?nc(k):nd(k)).toUpperCase()+"*\n"+np(ps.length)+": "+cosas(c)+"\n";
@@ -1100,7 +1101,7 @@ document.addEventListener("click",async ev=>{
   else if(a==="verfoto") verFoto(v);
   else if(a==="abrirg") abrir({tipo:"gdet",id:b.dataset.id});
   else if(a==="enviar"){ const m=new Date(); m.setDate(m.getDate()+1); const man=iso(m), [fc]=fCiudad.split("|"), pen=[...pedidos.values()].filter(espera);
-    abrir({tipo:"env",dias:new Set(fDia&&fDia!==""?[fDia]:pen.some(p=>p.fecha===man)?[man]:[]),ciu:new Set(fc?[fc]:[]),orden:fc?"ciudad":"dia",datos:true}); }
+    abrir({tipo:"env",dias:new Set(fDia?[fDia]:[pen.some(p=>p.fecha===man)?man:pen.map(p=>p.fecha).filter(f=>f&&f>man).sort()[0]].filter(Boolean)),ciu:new Set(fc?[fc]:[]),orden:fc?"ciudad":"dia",datos:true}); }
   else if(a==="envd"||a==="envc"){ const S=a==="envd"?sheet.dias:sheet.ciu; if(!v) S.clear(); else if(S.has(v)) S.delete(v); else S.add(v); renderSheet(); }
   else if(a==="envo"){ sheet.orden=v; renderSheet(); }
   else if(a==="envx"){ sheet.datos=!sheet.datos; renderSheet(); }
