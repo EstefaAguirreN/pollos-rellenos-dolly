@@ -451,7 +451,7 @@ function diaTxt(f){
   const r=(f===h?"Hoy, ":f===iso(m)?"Mañana, ":"")+t; return r.charAt(0).toUpperCase()+r.slice(1);
 }
 const TIPOS=[["pollo","pollo","pollos"],["mpollo","medio pollo","medios pollos"],["rollo","rollo","rollos"],["mrollo","medio rollo","medios rollos"],["lomo","lomo","lomos"],["mlomo","medio lomo","medios lomos"],["epapa","porción de ensalada de papa","porciones de ensalada de papa"],["edulce","porción de ensalada dulce","porciones de ensalada dulce"],["arroz","porción de arroz","porciones de arroz"]];
-const PORCION={epapa:4000,edulce:3000,arroz:2000}, EMPAQUE=5000, valExtra=q=>EXTRAS.reduce((t,k)=>t+(q[k]?q[k]*PORCION[k]+EMPAQUE:0),0);
+const PORCION={epapa:4000,edulce:3000,arroz:2000}, EMPAQUE=5000, valExtra=q=>EXTRAS.reduce((t,k)=>t+(q[k]||0)*PORCION[k],0)+(EXTRAS.some(k=>q[k])?EMPAQUE:0);
 const EXTRAS=["epapa","edulce","arroz"], conExtra=q=>EXTRAS.some(k=>q[k]);
 const cero=()=>({pollo:0,mpollo:0,rollo:0,mrollo:0,lomo:0,mlomo:0,epapa:0,edulce:0,arroz:0});
 /* enteros y medios por separado; los pedidos viejos (1.5 = uno y medio) se convierten al leerlos */
@@ -755,7 +755,7 @@ function sheetForm(p){
   return '<button type="button" class="cerrar" data-act="'+(n?"cerrar":"volver")+'">Volver</button><h2>'+(n?"Pedido nuevo":"Editar pedido")+'</h2>'+(n&&ia?FOTO("p","Leer pantallazo de WhatsApp"):"")+(n?PEGAR:"")+
   '<div class="campo"><label for="f-nombre">Nombre del cliente</label><input type="text" id="f-nombre" value="'+esc(p.nombre)+'" autocomplete="off"></div>'+
   '<div class="caja"><span class="lab">¿Qué pidió?</span>'+paso("pollo","Pollo entero")+paso("mpollo","Medio pollo")+paso("rollo","Rollo entero")+paso("mrollo","Medio rollo")+paso("lomo","Lomo entero")+paso("mlomo","Medio lomo")+'</div>'+
-  '<div class="caja"><span class="lab">¿Lleva ensalada o arroz? Anote las porciones</span>'+paso("epapa","Ensalada de papa")+paso("edulce","Ensalada dulce")+paso("arroz","Arroz")+'<p class="pista">Papa $4.000, dulce $3.000 y arroz $2.000 la porción, más $5.000 de empaque por cada una.</p></div>'+
+  '<div class="caja"><span class="lab">¿Lleva ensalada o arroz? Anote las porciones</span>'+paso("epapa","Ensalada de papa")+paso("edulce","Ensalada dulce")+paso("arroz","Arroz")+'<p class="pista">Papa $4.000, dulce $3.000 y arroz $2.000 la porción, más $5.000 de empaque por pedido.</p></div>'+
   '<div class="campo"><label for="f-detalle">Detalles (sin pimentón, con verduras, ensalada…)</label><input type="text" id="f-detalle" value="'+esc(p.detalle)+'" autocomplete="off"></div>'+
   '<div class="campo"><span class="lab">¿Quién tomó el pedido?</span>'+segQuien("ft",n?soy:p.tomo||"")+'</div>'+
   '<div class="dos"><div class="campo"><label for="f-fecha">Día de entrega</label><input type="date" id="f-fecha" value="'+esc(p.fecha)+'"></div><div class="campo"><label for="f-hora">Hora</label><input type="text" id="f-hora" value="'+esc(p.hora)+'" placeholder="Ej: 11 am" autocomplete="off"></div></div>'+
