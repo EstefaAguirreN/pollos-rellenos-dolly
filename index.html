@@ -462,6 +462,8 @@ function cq(p){
 }
 function suma(t,p){ const q=cq(p); for(const k in q) t[k]+=q[k]; }
 function cosas(p){ const q=cq(p); return TIPOS.filter(t=>q[t[0]]).map(t=>q[t[0]]+" "+(q[t[0]]>1?t[2]:t[1])).join(" · ")||"Falta anotar el pedido"; }
+/* orden del cuaderno; los anotados en la app van después, en el orden en que se anotaron */
+const ordC=p=>p.orden!=null&&p.orden!==""?+p.orden:1e6+(+new Date(p.creado||0)||0)/1e7, porCuad=(a,b)=>ordC(a)-ordC(b)||(a.nombre||"").localeCompare(b.nombre||"");
 const pagado=p=>(p.abonos||[]).reduce((s,a)=>s+(a.v||0),0);
 const saldo=p=>p.total>0?Math.max(0,p.total-pagado(p)):0;
 function sugerido(q){ if(q.lomo||q.mlomo) return 0; return (q.pollo+q.rollo)*PRECIO+(q.mpollo+q.mrollo)*MEDIO+valExtra(q); }
@@ -591,7 +593,7 @@ function renderPedidos(){
   if(fCiudad) arr=arr.filter(p=>(p.ciudad||"-")===fc&&(!fb||barrioDe(p)===fb));
   if(busca){ const b=norm(busca); arr=arr.filter(p=>norm(p.nombre+" "+p.dir+" "+p.ciudad+" "+barrioDe(p)+" "+p.tel).includes(b)); }
   const desc=filtro==="entr";
-  arr.sort((a,b)=>{ const x=(a.fecha||"9999").localeCompare(b.fecha||"9999"); return (desc?-x:x)||(a.nombre||"").localeCompare(b.nombre||""); });
+  arr.sort((a,b)=>{ const x=(a.fecha||"9999").localeCompare(b.fecha||"9999"); return (desc?-x:x)||porCuad(a,b); });
   const L=$("#lista");
   if(!cargado){ L.innerHTML='<div class="vacio">'+esc(sinDatos||"Cargando los pedidos…")+'</div>'; return; }
   if(modo==="cal"&&!fDia){ L.innerHTML='<div class="vacio">Toque un día con número para ver sus pedidos.</div>'; return; }
@@ -603,7 +605,7 @@ function renderPedidos(){
   h+='<div class="caja"><p class="grande">'+esc(frase)+'</p><p class="prs">'+cosasH(tot)+'</p></div>';
   const grupos=new Map();
   for(const p of arr){ const k=p.fecha||""; if(!grupos.has(k)) grupos.set(k,[]); grupos.get(k).push(p); }
-  for(const [k,ps] of grupos){ ps.sort((a,b)=>!!a.entregado-!!b.entregado);
+  for(const [k,ps] of grupos){ ps.sort((a,b)=>!!a.entregado-!!b.entregado||porCuad(a,b));
     const t=cero(); for(const p of ps) suma(t,p);
     h+='<div class="grupo"><span>'+esc(diaTxt(k))+'</span><small>'+esc(cosas(t))+'</small></div><div class="lista">';
     for(const p of ps){
@@ -844,7 +846,7 @@ function porCanal(){
 /* ---------- Tablero de una zona ---------- */
 function sheetZona(z){
   const de=[...pedidos.values()].filter(p=>(p.ciudad||"-")===z), nom=z==="-"?"Sin destino":z;
-  const pen=de.filter(espera).sort((a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.nombre||"").localeCompare(b.nombre||""));
+  const pen=de.filter(espera).sort((a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||porCuad(a,b));
   const ent=de.filter(p=>p.entregado).length, tot=cero(), dias=new Map(); let cobrar=0;
   for(const p of de) cobrar+=saldo(p);
   for(const p of pen){ suma(tot,p); const k=p.fecha||""; if(!dias.has(k)) dias.set(k,[]); dias.get(k).push(p); }
@@ -875,7 +877,7 @@ function envMsj(arr){
   const e=sheet, porC=e.orden==="ciudad", kd=p=>p.fecha||"", kc=p=>p.ciudad||"";
   const nd=k=>diaTxt(k), nc=k=>k||"Sin destino";
   const k1=porC?kc:kd, k2=porC?kd:kc;
-  const ord=(a,b)=>(kd(a)||"9999").localeCompare(kd(b)||"9999")||(kc(a)||"zzz").localeCompare(kc(b)||"zzz")||(a.nombre||"").localeCompare(b.nombre||"");
+  const ord=(a,b)=>(kd(a)||"9999").localeCompare(kd(b)||"9999")||(kc(a)||"zzz").localeCompare(kc(b)||"zzz")||porCuad(a,b);
   const s=[...arr].sort(porC?(a,b)=>(kc(a)||"zzz").localeCompare(kc(b)||"zzz")||ord(a,b):ord);
   const varios2=new Set(s.map(k2)).size>1, g=new Map();
   for(const p of s){ const k=k1(p); if(!g.has(k)) g.set(k,[]); g.get(k).push(p); }
